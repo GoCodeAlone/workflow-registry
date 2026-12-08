@@ -600,4 +600,7 @@ if [[ "${api_calls}" != "4" ]]; then
   fail "expected four paginated gh api calls for three upstream repos, got ${api_calls}"
 fi
 
+# Exercise the full-plugin role through the real builder and Pages mirrors.
+PYTHONDONTWRITEBYTECODE=1 python3 -B "${SCRIPT_DIR}/test-build-versions-github.py"
+
 echo "OK - test-build-versions.sh passed"
