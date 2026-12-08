@@ -236,7 +236,27 @@ while IFS= read -r manifest; do
     echo "${release_entry}" | jq \
       --arg ver "${ver}" \
       --arg published_at "${published_at}" \
-      --arg minEng "${min_engine}" '
+      --arg minEng "${min_engine}" \
+      --arg catalog "${plugin_name}" \
+      --arg repository "${gh_repo}" \
+      --arg tag "${tag}" '
+      # github publishes both a standalone CLI and the full plugin. Match the
+      # catalog role, not just a platform suffix; never fall back to the CLI.
+      if $catalog == "github" then
+        if $repository != "GoCodeAlone/workflow-plugin-github" then
+          error("github catalog repository mismatch")
+        else . end |
+        .assets |= map(select(.name | test("^workflow-plugin-github-(darwin|linux|windows)-(amd64|arm64)[.]tar[.]gz$")))
+      else . end |
+      if $catalog == "github" then
+        (["darwin", "linux", "windows"] | map(. as $os |
+          ["amd64", "arm64"] | map("workflow-plugin-github-" + $os + "-" + . + ".tar.gz")) | add | sort) as $expected |
+        if ((.assets | map(.name) | sort) == $expected) and
+          all(.assets[];
+            .browser_download_url == ("https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/" + $tag + "/" + .name)
+            and (.digest | type == "string" and test("^sha256:[0-9A-Fa-f]{64}$")))
+        then . else error("github release requires six unique full-plugin archives with checksums") end
+      else . end |
       {
         version: $ver,
         released: $published_at,
