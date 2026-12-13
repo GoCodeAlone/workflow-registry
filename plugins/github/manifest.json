@@ -44,38 +44,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "b25a751db1bb1da84e7765b23fc6a09acd091d4376db3a45c272fd9e2d4ad561",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-darwin-amd64.tar.gz"
+      "sha256": "4915a5ac1471b2c3b648653159708167121987cafc2a09faed724b13606031e3",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "7831e1a2060ab92f6b9974609c3eb6ddeee3da0278571b5c795547df695ceec9",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-darwin-arm64.tar.gz"
+      "sha256": "89639efae98a9aa8f9e535d5023f4e7f499ae63c90701cf59e1ca1498798f360",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "8e2b3bd71234ea359d0483464985d4640f56d50910b5df501e10a9ba47c0558e",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-linux-amd64.tar.gz"
+      "sha256": "30a0eb4f74337725cd4f2f5dfe4087135e962014c948b76e5f402e70033ace1a",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "1eff4e50e068e13a559125708b62e8ef8f28e72241b5c765dc657c068fa756b2",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-linux-arm64.tar.gz"
+      "sha256": "cf747b2d24756f5744c7b9bdf960795c356444ab3b2472c69b66ecdd536bd2da",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "39279ddd55b2c18e53d262192972b02d9365411bfc0a41b4532c41415b17f3b1",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-windows-amd64.tar.gz"
+      "sha256": "41b9719cc0316503081bd7e17cdfbfb3908f3608d4e7a6f31fe3592eb3046ebd",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "2b679698bd4dbcc9ba856330efd1ed988da29baa328a54b53e0093206a4e1fc6",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.36/workflow-plugin-github-windows-arm64.tar.gz"
+      "sha256": "5b5eca611ee997f8a892c242b0ba4ba0d2493c9286d97e89f4392cbd838e8410",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/v1.0.39/workflow-plugin-github-windows-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-github",
@@ -153,5 +153,5 @@
   "status": "experimental",
   "tier": "core",
   "type": "external",
-  "version": "1.0.36"
+  "version": "1.0.39"
 }
