@@ -125,6 +125,9 @@ jobs:
       - name: Test core sync toolchain selection
         run: bash tests/test-core-sync-go-version.sh
 
+      - name: Test registry sync diagnostics with mocked commands
+        run: bash tests/test-sync-diagnostics.sh
+
       - name: Test release fetch recovery
         run: bash tests/test-build-versions.sh
 
