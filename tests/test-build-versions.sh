@@ -36,6 +36,7 @@ mkdir -p "${tmp}/scripts" \
 
 cp "${REPO_ROOT_REAL}/scripts/build-index.sh" "${tmp}/scripts/build-index.sh"
 cp "${REPO_ROOT_REAL}/scripts/build-versions.sh" "${tmp}/scripts/build-versions.sh"
+cp "${REPO_ROOT_REAL}/scripts/catalog-archive-role.sh" "${tmp}/scripts/catalog-archive-role.sh"
 cp "${REPO_ROOT_REAL}/scripts/prepare-pages-artifact.sh" "${tmp}/scripts/prepare-pages-artifact.sh"
 
 cat > "${tmp}/plugins/plugin-alpha/manifest.json" <<'JSON'

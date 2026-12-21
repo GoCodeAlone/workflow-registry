@@ -17,6 +17,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/catalog-archive-role.sh
+source "${SCRIPT_DIR}/catalog-archive-role.sh"
 REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
 PLUGINS_DIR="${REPO_ROOT}/plugins"
 OUT_DIR="${REPO_ROOT}/v1"
@@ -188,9 +190,15 @@ while IFS= read -r manifest; do
   # Read fields from manifest
   repository="$(jq -r '.repository // empty' "${manifest}")"
   min_engine="$(jq -r '.minEngineVersion // ""' "${manifest}")"
+  manifest_version="$(jq -r '.version // ""' "${manifest}")"
+  catalog_archive_role "${plugin_name}"
 
   # Plugins without a GitHub repository get an empty versions array
   if [[ -z "${repository}" ]] || [[ "${repository}" != *"github.com"* ]]; then
+    if [[ -n "${artifact}" ]]; then
+      echo "error: ${plugin_name} catalog repository mismatch" >&2
+      exit 1
+    fi
     empty_versions_file="${release_cache_root}/empty-versions-${plugin_name}.json"
     jq -n --arg name "${plugin_name}" '{"name": $name, "versions": []}' \
       > "${empty_versions_file}"
@@ -201,6 +209,10 @@ while IFS= read -r manifest; do
 
   # Extract owner/repo from URL, normalizing trailing slashes, .git suffix, and extra path segments
   gh_repo="$(echo "${repository}" | sed 's|https://github.com/||; s|http://github.com/||; s|github.com/||; s|\.git$||; s|/$||' | cut -d/ -f1,2)"
+  if [[ -n "${artifact}" && "${gh_repo}" != "GoCodeAlone/${role_repository}" ]]; then
+    echo "error: ${plugin_name} catalog repository mismatch" >&2
+    exit 1
+  fi
   repo_cache_dir="${release_cache_root}/$(echo "${gh_repo}" | tr '/:' '__')"
   mkdir -p "${repo_cache_dir}"
 
@@ -213,6 +225,21 @@ while IFS= read -r manifest; do
     echo "  ${plugin_name}: using cached releases for ${gh_repo}..."
   fi
   releases_list="$(cat "${releases_cache}")"
+
+  latest_stable_tag="$(jq -r 'map(select(.draft == false and .prerelease == false)) | first | .tag_name // empty' "${releases_cache}")"
+  if [[ -n "${artifact}" ]]; then
+    # A mapped catalog must retain both its declared current release and the
+    # latest stable release. A bounded list is not proof of an absent current
+    # tag; refuse publication instead of replacing previously valid indexes.
+    if [[ -z "${manifest_version}" || -z "${latest_stable_tag}" ]] ||
+      ! jq -e --arg current "v${manifest_version#v}" --arg latest "${latest_stable_tag}" '
+        ([.[] | select(.tag_name == $current)] | length == 1 and .[0].draft == false and .[0].prerelease == false) and
+        ([.[] | select(.tag_name == $latest)] | length) == 1
+      ' "${releases_cache}" >/dev/null; then
+      echo "error: ${plugin_name} release list lacks unique current and latest stable releases; retaining previous indexes" >&2
+      exit 1
+    fi
+  fi
 
   if [[ "${releases_list}" == "[]" ]] || [[ "$(echo "${releases_list}" | jq 'length')" == "0" ]]; then
     echo "    no releases found"
@@ -239,23 +266,29 @@ while IFS= read -r manifest; do
       --arg minEng "${min_engine}" \
       --arg catalog "${plugin_name}" \
       --arg repository "${gh_repo}" \
-      --arg tag "${tag}" '
-      # github publishes both a standalone CLI and the full plugin. Match the
-      # catalog role, not just a platform suffix; never fall back to the CLI.
-      if $catalog == "github" then
-        if $repository != "GoCodeAlone/workflow-plugin-github" then
-          error("github catalog repository mismatch")
-        else . end |
-        .assets |= map(select(.name | test("^workflow-plugin-github-(darwin|linux|windows)-(amd64|arm64)[.]tar[.]gz$")))
-      else . end |
-      if $catalog == "github" then
-        (["darwin", "linux", "windows"] | map(. as $os |
-          ["amd64", "arm64"] | map("workflow-plugin-github-" + $os + "-" + . + ".tar.gz")) | add | sort) as $expected |
-        if ((.assets | map(.name) | sort) == $expected) and
-          all(.assets[];
-            .browser_download_url == ("https://github.com/GoCodeAlone/workflow-plugin-github/releases/download/" + $tag + "/" + .name)
-            and (.digest | type == "string" and test("^sha256:[0-9A-Fa-f]{64}$")))
-        then . else error("github release requires six unique full-plugin archives with checksums") end
+      --arg tag "${tag}" \
+      --arg artifact "${artifact}" \
+      --argjson operating_systems "${operating_systems}" \
+      --argjson strict_history "${strict_history}" \
+      --arg current "v${manifest_version#v}" \
+      --arg latest "${latest_stable_tag}" '
+      # The same catalog role used by manifest validation selects release assets.
+      # A platform match alone can select a standalone CLI or another plugin.
+      if $artifact != "" then
+        ([ $operating_systems[] | . as $os | ["amd64", "arm64"][] |
+          $artifact + "-" + $os + "-" + . + ".tar.gz" ] | sort) as $expected |
+        .assets |= map(select(.name | test("^" + $artifact + "-(darwin|linux|windows)-(amd64|arm64)[.]tar[.]gz$"))) |
+        ($strict_history or $tag == $current or $tag == $latest) as $required |
+        if (.assets | length) == 0 and ($required | not) then
+          empty # Historical release before this role had an archive; no wrong-role fallback.
+        elif ((.assets | map(.name) | unique | length) != (.assets | length)) or
+          any(.assets[]; .name as $name | ($expected | index($name)) == null) or
+          any(.assets[];
+            .browser_download_url != ("https://github.com/" + $repository + "/releases/download/" + $tag + "/" + .name)
+            or ((.digest | type == "string" and test("^sha256:[0-9A-Fa-f]{64}$")) | not)) or
+          ($required and ((.assets | map(.name) | sort) != $expected))
+        then error($catalog + " release has invalid or incomplete full-plugin archives")
+        else . end
       else . end |
       {
         version: $ver,
@@ -280,6 +313,8 @@ while IFS= read -r manifest; do
       }
     ' > "${version_entry_file}"
 
+    # A historical release with no matching role is not an installable version.
+    [[ -s "${version_entry_file}" ]] || continue
     next_versions_file="${final_versions_file}.next"
     jq --slurpfile v "${version_entry_file}" '. + [$v[0]]' \
       "${final_versions_file}" > "${next_versions_file}"
