@@ -4,7 +4,10 @@
 
 set -euo pipefail
 
-REPO_ROOT="${REGISTRY_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/catalog-archive-role.sh
+source "${SCRIPT_DIR}/catalog-archive-role.sh"
+REPO_ROOT="${REGISTRY_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
 SCHEMA="${REGISTRY_SCHEMA:-$REPO_ROOT/schema/registry-schema.json}"
 PLUGINS_DIR="${PLUGINS_DIR:-$REPO_ROOT/plugins}"
 
@@ -61,30 +64,10 @@ for manifest in "$PLUGINS_DIR"/*/manifest.json; do
   # These releases contain standalone and plugin archive families. wfctl
   # selects the first OS/arch match, so publish only the full plugin role.
   catalog="$(basename "$(dirname "$manifest")")"
-  artifact=""
-  case "$catalog" in
-    github)
-      artifact="workflow-plugin-github"
-      repository="workflow-plugin-github"
-      operating_systems='["darwin", "linux", "windows"]'
-      download_count=6
-      ;;
-    workflow-plugin-migrations)
-      artifact="workflow-plugin-migrations"
-      repository="workflow-plugin-migrations"
-      operating_systems='["darwin", "linux", "windows"]'
-      download_count=6
-      ;;
-    workflow-plugin-atlas-migrate)
-      artifact="workflow-plugin-atlas-migrate"
-      repository="workflow-plugin-migrations"
-      operating_systems='["darwin", "linux"]'
-      download_count=4
-      ;;
-  esac
+  catalog_archive_role "$catalog"
   if [[ -n "$artifact" ]]; then
     if ! jq -e --arg catalog "$catalog" --arg artifact "$artifact" \
-      --arg repository "$repository" --argjson operating_systems "$operating_systems" \
+      --arg repository "$role_repository" --argjson operating_systems "$operating_systems" \
       --argjson download_count "$download_count" '
       .version as $version | (.downloads // []) as $downloads |
       .name == $catalog and .type == "external"
