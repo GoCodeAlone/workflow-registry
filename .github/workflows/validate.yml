@@ -1,10 +1,9 @@
 name: Validate Registry
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
 
 jobs:
   validate-manifests:
@@ -14,6 +13,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
@@ -40,6 +41,8 @@ jobs:
     steps:
       - name: Check out registry
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
 
       - name: Check out workflow
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -97,6 +100,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
 
       - name: Validate template YAML files
         run: bash scripts/validate-templates.sh
@@ -108,6 +113,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
 
       - name: Install jq (Ubuntu ships with it but verify)
         run: |
@@ -133,3 +140,28 @@ jobs:
 
       - name: Run schema↔allowlist drift guard
         run: bash tests/test-schema-allowlist-coverage.sh
+
+      - name: Verify registry publication gate
+        run: bash tests/test-registry-publication-gate.sh
+
+  registry-validation:
+    name: Registry validation
+    if: always()
+    needs: [validate-manifests, validate-core-manifests, validate-templates, validate-index-projection]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every validation job to succeed
+        env:
+          MANIFEST_RESULT: ${{ needs.validate-manifests.result }}
+          CORE_RESULT: ${{ needs.validate-core-manifests.result }}
+          TEMPLATE_RESULT: ${{ needs.validate-templates.result }}
+          PROJECTION_RESULT: ${{ needs.validate-index-projection.result }}
+        run: |
+          set -euo pipefail
+          for result in "$MANIFEST_RESULT" "$CORE_RESULT" "$TEMPLATE_RESULT" "$PROJECTION_RESULT"; do
+            if [[ "$result" != success ]]; then
+              echo '::error::A required registry validation did not succeed.'
+              exit 1
+            fi
+          done
