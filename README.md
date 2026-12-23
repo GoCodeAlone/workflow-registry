@@ -274,12 +274,12 @@ Every pull request and push to `main` triggers the [Validate Registry](.github/w
 3. Checks that `README.md` matches the generated registry index
 4. Checks that every plugin referenced in `templates/*.yaml` has a corresponding manifest
 
-The [Sync Registry Manifests](.github/workflows/sync-registry-manifests.yml) workflow runs daily, manually, and on `plugin-release` or `workflow-release` dispatch events. It uses `wfctl plugin registry-sync` to update release metadata, sync built-in core manifests from `GoCodeAlone/workflow`, regenerate this README, and open a PR when tracked registry files change. The old `scripts/sync-versions.sh`, `scripts/sync-core-manifests.sh`, and `scripts/generate-readme.sh` entrypoints are compatibility wrappers around the same `wfctl` commands.
+The [Sync Registry Manifests](.github/workflows/sync-registry-manifests.yml) workflow runs daily, manually, and on `plugin-release` or `workflow-release` dispatch events. It uses `wfctl plugin registry-sync` to update release metadata, sync built-in core manifests from `GoCodeAlone/workflow`, regenerate this README, and open a PR when tracked registry files change. The sync proposes updates but does not request auto-merge: an independent review of the exact PR and successful `Registry validation` are required before the normal merge. The old `scripts/sync-versions.sh`, `scripts/sync-core-manifests.sh`, and `scripts/generate-readme.sh` entrypoints are compatibility wrappers around the same `wfctl` commands.
 
 Core manifest sync and validation select Go from the checked-out Workflow
 `go.mod`, so the inspector uses a toolchain that meets the module's requirement.
 
-The [Build & Deploy](.github/workflows/build-pages.yml) workflow runs on every push to `main`, on a daily schedule, and whenever a plugin sends a `plugin-release` dispatch event. It:
+The [Build & Deploy](.github/workflows/build-pages.yml) workflow runs on every push to `main`, on a daily schedule, and whenever a plugin sends a `plugin-release` dispatch event. It also accepts a manual dispatch on `main`. Every publication reuses the same complete validation workflow as pull requests, and package/build/deploy steps require its successful aggregate against the immutable registry commit. Non-main dispatches do not publish. It:
 
 1. Generates `v1/index.json` from all manifests
 2. Queries GitHub Releases for each plugin to build `v1/plugins/<name>/versions.json`
