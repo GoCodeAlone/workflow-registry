@@ -116,32 +116,32 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "154e64d07559edb20535c6d98a81c9869bb96b68212f56c36a1cd4c53bf72cff",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.0/workflow-plugin-signal-darwin-amd64.tar.gz"
+      "sha256": "9781a739330a87a5124325797388ac41386584aa7f46d6b8d6785cd1b2020a2c",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.1/workflow-plugin-signal-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "dce922b393a7e2d362f2eefff9307901614b0919c3bce87ad708f6714b3724d5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.0/workflow-plugin-signal-darwin-arm64.tar.gz"
+      "sha256": "08a8da0e4d9149135c0ac3278c911f3aaa4a69a788cc2417e72321299dad19b8",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.1/workflow-plugin-signal-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "0b598192ae912915e1536e358f77fdef6ce0d5803b6b1c10b814b53c7fa34f17",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.0/workflow-plugin-signal-linux-amd64.tar.gz"
+      "sha256": "fac08f449d828cf7b57fb213bd8bb96740eb04a18707af189a1440df0a3026d7",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.1/workflow-plugin-signal-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "c462427e8659384f85e69f8c9871512606643c27458709a107a0f604b2ca62db",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.0/workflow-plugin-signal-linux-arm64.tar.gz"
+      "sha256": "c43faccc2b34114a3b3a244320121f9a14c82ad8c371e54bbd25105a58ed586b",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.1/workflow-plugin-signal-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "55d994d66f14998c1fc646c824b98c072a307ffcd60c48c7e01ce02717cb973c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.0/workflow-plugin-signal-windows-amd64.tar.gz"
+      "sha256": "22e10d4ddbec1d5ca0191e97014155809642293b16f510afdb42c397cc1a03a1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-signal/releases/download/v0.36.1/workflow-plugin-signal-windows-amd64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-signal",
@@ -162,5 +162,5 @@
   "status": "experimental",
   "tier": "community",
   "type": "external",
-  "version": "0.36.0"
+  "version": "0.36.1"
 }
