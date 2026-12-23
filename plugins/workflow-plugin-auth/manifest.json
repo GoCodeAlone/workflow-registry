@@ -50,26 +50,26 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "8ed80691daa7ae754a10b74cf66b7948aacbd0037bf643e3ba84f5056649cb26",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.0/workflow-plugin-auth_0.5.0_darwin_amd64.tar.gz"
+      "sha256": "18745821fbfe2ebf51e774f44d3e37f6e02014b73643efa333aa17f591a42b84",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.1/workflow-plugin-auth_0.5.1_darwin_amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "0d9509b2cfe7d7b87d346e3e4caec4d48ff70bc8fcd5bbbb3f71202f4def0fc5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.0/workflow-plugin-auth_0.5.0_darwin_arm64.tar.gz"
+      "sha256": "f3ba7ec137a06e8420113d286b027b35aa05bd9723ab45108b77cc08280dd419",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.1/workflow-plugin-auth_0.5.1_darwin_arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "551bc0eb53fbea17408a974c813a1552f960f85a1cbeb2093ce8a46eedb9440e",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.0/workflow-plugin-auth_0.5.0_linux_amd64.tar.gz"
+      "sha256": "0a5c7cc105d2cd3b68c86f6a489b56ae2e1a3b5bf383911fd4125122979af632",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.1/workflow-plugin-auth_0.5.1_linux_amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "f2553ae4a321dd47f907ec80c3c39a9f02c4565506295b2cf1c20e062e21ec6c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.0/workflow-plugin-auth_0.5.0_linux_arm64.tar.gz"
+      "sha256": "acd4b26426874b58011cc38edc84bd48c1caca3dfd83c17de9d831a6050913ec",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-auth/releases/download/v0.5.1/workflow-plugin-auth_0.5.1_linux_arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-auth",
@@ -88,5 +88,5 @@
   "repository": "https://github.com/GoCodeAlone/workflow-plugin-auth",
   "tier": "core",
   "type": "external",
-  "version": "0.5.0"
+  "version": "0.5.1"
 }
