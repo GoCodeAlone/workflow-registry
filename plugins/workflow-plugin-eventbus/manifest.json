@@ -22,38 +22,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "e6ea832e0bf8f77f9226caca3eed2c8cc3c6e6a9d22ed51238e6d19268548065",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-darwin-amd64.tar.gz"
+      "sha256": "eee6fe6b965d85a5b018d3343ffec895a2e0b881fbe64c7d88e7cccee889a601",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "f8bb58c69fd450a9939680b267974d8a2a05af0533596a710e7718c7345b962c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-darwin-arm64.tar.gz"
+      "sha256": "b2cbde3f27eaebb8685ae387eeaa28f7746a7eff2151e57c29b711f5a6db6cc7",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "13f475f52764b0b23629d48e65f7b321597b4bbfe1001e087f409274085a1131",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-linux-amd64.tar.gz"
+      "sha256": "1e2bc035400b6df6126d245d62ae1d975b2e8f875fed618fb6ee44323b918272",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "3936e0263c5ad850e60abdc5f5984ec863064fc1197ad91fa0c1f525c31600ae",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-linux-arm64.tar.gz"
+      "sha256": "ec7fc29e71554bba8f25687d687c2c273bde4327069480b29debd6235578e72a",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "a3556abcdb2e58a133f155c020ef37fe42ebdf6b9d7c80facec3316abcbfd148",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-windows-amd64.tar.gz"
+      "sha256": "dbfe52a9372d57284f1ee0bb4f78e3a97d9d37660aaf5c441d9a85830b07a9e1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "0b1e68c643e239c8e32d772bdd21990119610549dc19dfdc67417db392d70405",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.0/workflow-plugin-eventbus-windows-arm64.tar.gz"
+      "sha256": "9b1d825446c345a524740e631640fa7bec44fa32c081887c2577f558ef3cb1fa",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-eventbus/releases/download/v0.4.1/workflow-plugin-eventbus-windows-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-eventbus",
@@ -74,5 +74,5 @@
   "status": "verified",
   "tier": "community",
   "type": "external",
-  "version": "0.4.0"
+  "version": "0.4.1"
 }
