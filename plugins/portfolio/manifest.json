@@ -18,26 +18,26 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "24a1b5bb168960209e5402f9ea4c2b647a52d17d0cfa4035f5b3288b38f31a59",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.0/workflow-plugin-portfolio-darwin-amd64.tar.gz"
+      "sha256": "c6646d8df4ed7811b1174c15397c45ccada2759728f2eeca80f503c1e553233e",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.1/workflow-plugin-portfolio-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "8c56e0952d4b166056d94a05016f573bdb57a114af8f245f3e0a22909b33c3bb",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.0/workflow-plugin-portfolio-darwin-arm64.tar.gz"
+      "sha256": "f111e3972f197a9e6e519d032f74f74eec1062f32276dbfbb6aa726608e60b10",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.1/workflow-plugin-portfolio-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "2708621fecf858fa206e7a8b79cd5684d990aa3f7e1bbcb404be4ffd0d8ac9a5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.0/workflow-plugin-portfolio-linux-amd64.tar.gz"
+      "sha256": "ec19a370c1a0e185e5c79fbf9f66a422ee5efa69b01d6dc01a902e575a061cfa",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.1/workflow-plugin-portfolio-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "d1228aca5b88e13d967098b573a8ed9e1dae48e04d570fa0c9ae23e63b606d52",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.0/workflow-plugin-portfolio-linux-arm64.tar.gz"
+      "sha256": "b142030ce084e7962a6e1cd8510c06e038158caa392bf8ac0030346c5a8f08db",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-portfolio/releases/download/v0.4.1/workflow-plugin-portfolio-linux-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-portfolio",
@@ -56,5 +56,5 @@
   "status": "experimental",
   "tier": "core",
   "type": "external",
-  "version": "0.4.0"
+  "version": "0.4.1"
 }
