@@ -12,38 +12,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "8613caff0f6a8182ba7f400d8de411e3544171d234fd3f53fd1f93a3f027fcf6",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-darwin-amd64.tar.gz"
+      "sha256": "4c0b5d0d84e780a15ac9bc03b3d0b3aebee5685b4f6054119090294a70d28d3d",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "9107022f0366c98f53d0a29e91e4b86506dcf9775b3be486177d0935fa0558d9",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-darwin-arm64.tar.gz"
+      "sha256": "21cf75253c58dc375769c70b70d98e01f2208b5be90678f085d414aa494bcd7e",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "fc226be4d9aa3d559ef3d75be2846a66b9b0fdcd373ec409c2f8d4183f69472c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-linux-amd64.tar.gz"
+      "sha256": "5167a942d773364fa78f7d9befc52709a1187e4e569f2294850de9552da08e23",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "1ad66919eedda4c240ade5d903a2aefc49cbe651ba42cb9eaf84426667d73cdd",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-linux-arm64.tar.gz"
+      "sha256": "1310aa076c469813bfb38d1fd15afa6578f8b22c76d3d448406499b1e8bb8a68",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "964f0c59564030e8e1a0c056b4a3f97feac8c33e40d34f4b303917b53ea6e074",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-windows-amd64.tar.gz"
+      "sha256": "11887782146559f1c859bd9191441b27d399421e19f1b68c9fa3bbfe5f4c0df1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "10824d92ab5dae2375a678b9a5982497da829f035bcc2e3ba7c9beaa541b3449",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.2/workflow-plugin-compute-core-windows-arm64.tar.gz"
+      "sha256": "134b6291637004af92a6d6981bae33d9facb48803c7f09026c8871946f60a146",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute-core/releases/download/v0.9.3/workflow-plugin-compute-core-windows-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-compute-core",
@@ -60,5 +60,5 @@
   "status": "experimental",
   "tier": "community",
   "type": "external",
-  "version": "0.9.2"
+  "version": "0.9.3"
 }
