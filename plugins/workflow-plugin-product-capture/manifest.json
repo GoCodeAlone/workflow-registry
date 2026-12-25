@@ -27,38 +27,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "4902efecc966dc8daa13f565bcc4b8023ad7c1cbc5af61e97d9b5b4fc5bb57fd",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-darwin-amd64.tar.gz"
+      "sha256": "98240f54b0438a19fefa2dcb677fa591ebb97e0d29778104ea8c4ba2325dae0b",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "fe083ed82f3c1b09f52a5799ea4b4813b49882b038299678661580d4c965ef47",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-darwin-arm64.tar.gz"
+      "sha256": "e43409664382d0eae4b0b0fa0f3ffd346da3c5f15f473166959bbb9705ed2f75",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "e64e3f7e4975581c4bd4bc57381becc8a84d2541b502df22a3b11d7ac77fd6c4",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-linux-amd64.tar.gz"
+      "sha256": "b23e63d64b8f613d71b3995d6327d484977d3ee4313fca43f0b90d2709c2b6bc",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "1ab4b4a64c8f35da264b765cd262edf580eb398e58eaf19c2fe365d9b9e8c717",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-linux-arm64.tar.gz"
+      "sha256": "b7af34eb77394adcb7475d757e8f7e1689a260073b8b5b7bbc745985880af0b1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "43a0aeb6d79c511493760a7f096c4688c9039ac3e9e1b3d7f4da572cbfae41b5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-windows-amd64.tar.gz"
+      "sha256": "6d164bd031703be7be990dc7172d447760d0c908114b6dd34b62973e0676051d",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "3ea43f27bf3e540ef7123de4675b6a7588fa54cab5bbd46e1d85a921c9f3d831",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.68/workflow-plugin-product-capture-windows-arm64.tar.gz"
+      "sha256": "31250e63ecc3745209df4c0af3df736609f68817b7c2eb2a0f496fcbdfaf0bcf",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-product-capture/releases/download/v0.1.69/workflow-plugin-product-capture-windows-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-product-capture",
@@ -76,5 +76,5 @@
   "status": "verified",
   "tier": "community",
   "type": "external",
-  "version": "0.1.68"
+  "version": "0.1.69"
 }
