@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "ajv-cli": "5.0.0"
+  }
+}

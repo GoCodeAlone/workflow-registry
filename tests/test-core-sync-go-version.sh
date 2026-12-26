@@ -9,6 +9,10 @@ import re
 
 for name in ("sync-registry-manifests.yml", "validate.yml"):
     text = (Path(".github/workflows") / name).read_text()
+    if name == "sync-registry-manifests.yml":
+        text = text.split("\n  inert-receipt:", 1)[0]
+    else:
+        text = text.split("\n  validate-core-manifests:", 1)[1].split("\n  validate-templates:", 1)[0]
     steps = re.split(r"(?m)^      - ", text)[1:]
     go_steps = [s for s in steps if "uses: actions/setup-go@" in s]
     assert len(go_steps) == 1, f"{name}: expected one Go setup step"

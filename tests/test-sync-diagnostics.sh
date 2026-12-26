@@ -11,7 +11,7 @@ import tempfile
 
 workflow = Path('.github/workflows/sync-registry-manifests.yml').read_text()
 section = workflow.split('      - name: Detect and update drifted manifests\n', 1)[1]
-section = section.split('\n      - name: Open PR if manifests changed\n', 1)[0]
+section = section.split('\n      - name: Record read-only outcome\n', 1)[0]
 raw = section.split('        run: |\n', 1)[1]
 assert all(not line or line.startswith('          ') for line in raw.splitlines())
 run_block = '\n'.join(line[10:] if line else '' for line in raw.splitlines()) + '\n'
