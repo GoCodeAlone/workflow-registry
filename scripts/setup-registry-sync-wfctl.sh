@@ -14,5 +14,11 @@ curl -fsSL --retry 5 --retry-delay 2 -o "$work_dir/checksums.txt" "$url/checksum
   grep ' wfctl-linux-amd64$' checksums.txt | sha256sum -c -
 )
 install -m 0755 "$work_dir/wfctl-linux-amd64" "$install_dir/wfctl"
-"$install_dir/wfctl" version | grep -F '0.95.1'
+# The pinned CLI emits its version on stderr; do not let asynchronous update
+# notices, a substring match, or a failed version command authorize PATH use.
+if ! actual_version="$(WFCTL_NO_UPDATE_CHECK=1 "$install_dir/wfctl" version 2>&1)" || [[ "$actual_version" != v0.95.1 ]]; then
+  echo '::error::verified wfctl version did not match v0.95.1' >&2
+  exit 1
+fi
+printf 'Verified wfctl %s\n' "$actual_version"
 printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
