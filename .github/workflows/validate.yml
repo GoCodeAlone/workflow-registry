@@ -132,6 +132,9 @@ jobs:
       - name: Test core sync toolchain selection
         run: bash tests/test-core-sync-go-version.sh
 
+      - name: Test pinned registry sync wfctl version and PATH custody
+        run: bash tests/test-setup-registry-sync-wfctl.sh
+
       - name: Test registry sync diagnostics with mocked commands
         run: bash tests/test-sync-diagnostics.sh
 
