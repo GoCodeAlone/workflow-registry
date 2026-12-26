@@ -1,0 +1,2121 @@
+{
+  "schema": "registry-sync-inert-verifier-v1-contract.fixture.v1",
+  "status": "desired-unimplemented-test-first-contract",
+  "purpose": "Future pure/source-only verifier for one reviewed v1 inert Registry receipt. Existing create() tests stay unchanged. No case here constitutes provider authority, actual run observation, executed RED/GREEN, App credential, or release publication.",
+  "source": {
+    "repository": "GoCodeAlone/workflow-registry",
+    "commit": "323250f5d0d72cfe00c1eb51de6730dfafc1bb02",
+    "tree": "30b8e5fc676ed8d362f82a64b5190ba53bad4933",
+    "reuse": [
+      "scripts/registry-sync-receipt/main.go:checkJSON,checkJSONShape,foldKey,validOperationEvidence,manifestProjection",
+      "scripts/registry-sync-receipt/main.go:receipt,operation,fileReceipt,gitDiff,exactPath,gitEnvironment",
+      "scripts/registry-sync-receipt/main_test.go:fixture,writeOp,create"
+    ]
+  },
+  "futureBoundary": {
+    "name": "verifyReviewedInertV1",
+    "inputs": [
+      "bounded immutable ZIP bytes",
+      "positive reviewed plan (independent source, not copied from ZIP)",
+      "observed run/artifact and current main authority (read-only projection)",
+      "isolated exact clean signed-base checkout"
+    ],
+    "output": "typed verified proposal (detached fixed path bytes and exact reviewed resulting tree), typed no-change, or redacted refusal with no proposal; no mutation API",
+    "limits": {
+      "zipBytes": 4194304,
+      "memberBytes": 1048576,
+      "totalUncompressedBytes": 4194304,
+      "maxMembers": 4,
+      "maxJSONDepth": 32
+    },
+    "acceptance": [
+      "Require exact repository ID1163950497, owner66024440, approved actor, workflow_dispatch on main, precise run ID/attempt/workflow path/blob and independently observed status=completed AND conclusion=success, current signed main, exact artifact ID/name/size/SHA256 and nonexpired. Artifact name is registry-inert-custody-<run ID>-<attempt> (sync-registry-manifests.yml:251). Verify artifact belongs to the same exact run using independently observed run-scoped listing plus artifact workflow_run.id (or fail closed if authoritative relation unavailable); no authority from ZIP fields. Require a complete run-scoped artifact listing with exactly one matching artifact identity and the separate individual artifact observation, reject identical or conflicting duplicates, missing membership or incomplete pages.",
+      "Bound ZIP bytes before read; archive/zip inspect exact regular flat case-sensitive names, allow only receipt.json, operation.json, manifest.json, optional README.md; no directories/links/executable/encrypted/duplicates/unknown; read each fully with EOF/CRC/size checks; no extraction.",
+      "V1 receipt strict canonical exact fields; allow only canonical positive bounded integer file size as JSON number (no exponent, decimal fraction, sign, string or coercion). V1 operation rejects JSON numeric tokens: exact IDs, sizes, hashes and version are strings; release.immutable is a boolean; tag_objects, assets, checksums, changed_paths are arrays with strict typed elements. Do not reject legitimate booleans/arrays or allow number coercion. Reject duplicates/casefold aliases/unknown/trailing/invalid UTF8; no V2. Required receipt keys must be present with exact expected types (including non-null files array); operation uses strict required keys and schema, reject nested aliases/unknowns and raw numeric tokens without turning valid arrays or booleans into strings.",
+      "Plan pins original verified operation/release/source/tag chain/checksum census and full-release roles, exact receipt+operation digests, ordered before/after bytes hashes and final tree/diff, independent manifest projection including unchanged non-release fields. Exact candidate bytes/derived README independently reviewed, not accepted solely because self-reported hashes agree.",
+      "Use trusted owned Git checkout, clean exact base tree and index, raw no-filter hashes and isolated temporary index; reject unsafe ancestry, executable files, filters/fsmonitor/hooks/promisor and uncontrolled Git environment; no network or mutation of working tree/index. Verify before/after blob+SHA256+size, scoped exact manifest operation tree/diff and entire receipt tree/diff; preserve all other paths.",
+      "No-change requires exact same manifest, empty changed paths/files and same base/result/operation trees, no README. Return no proposal; unknown/malformed/stale or drift refuses.",
+      "All positive fixture variants create real synthetic Git objects and valid archive bytes via normal stdlib ZIP writer; negative ZIP raw framing/CRC corruption only in synthetic temp. No actual provider API, app token, live repo mutation, workflow, runtime or release."
+    ],
+    "refusalPrecedence": [
+      "Run identity/status/actor/workflow and current signed base authority; artifact ID/name/run relation/size/digest/expiry; bounded ZIP shape/read (including CRC and observed bytes).",
+      "Receipt strict schema; operation strict schema; exact receipt/operation identities, generator and digest bindings. Classify immutable/source/tag/role/asset/census checks against independent plan as release-authority even when the operation itself detects a structurally invalid release identity. Separate receipt outer binding check from operation schema so malformed operation with correctly rebound operation digest reaches operation-schema; wrong receipt operation_sha256 still categorically refuses receipt-binding against independent original operation.",
+      "Clean exact checkout/index/path authority before local raw reads and isolated tree computation. File-custody compares exact reviewed path/postimage, before/after blob, byte SHA256 and size before tree/diff or semantic projection checks.",
+      "Manifest-projection compares independent approved release role mapping, source/identity and unchanged non-release field projection. It is not derived from the exact reviewed postimage. Tree-custody compares operation and receipt tree/diff to actual isolated Git computation and independently reviewed values.",
+      "Negative fixture setup must preserve prior-order conditions except the named refusal family. Where receipt tree/diff mismatch is detected as early plan binding, classify tree-custody (same invariant); no requirement for public error text or internal call order other than no later effects."
+    ]
+  },
+  "fixture": {
+    "identity": "Actual public fixed production Registry identity constants (not secrets) GoCodeAlone/workflow-registry, repository ID1163950497, owner ID66024440, source workflow .github/workflows/sync-registry-manifests.yml@refs/heads/main. All runs, attempts, artifact IDs, provider repository, actor, data and fixture Git commits are fictional. The test-only plan independently approves a synthetic actor without weakening fixed production repo/owner/workflow identity; no real provider observation or token.",
+    "plugin": "foo",
+    "source": "https://github.com/fixture-owner/foo",
+    "previousVersion": "1.0.0",
+    "targetVersion": "v1.0.1",
+    "roles": [
+      "darwin-amd64",
+      "darwin-arm64",
+      "linux-amd64",
+      "linux-arm64",
+      "windows-amd64",
+      "windows-arm64"
+    ],
+    "roleMapping": "Generate independent synthetic trusted mapping of each full archive name, role, asset ID, size, exact URL and SHA256 plus checksums.txt ID/bytes/digest; use deterministic fixture bytes and independently compute checksums. Receipt operation must agree; do not obtain expected values by parsing the receipt. Existing one-asset create() fixture is only a custody starting point; extend with complete role map and real modeled manifest projection.",
+    "variants": {
+      "manifest-only": "exact manifest-only operation, no README payload; expected candidate files one",
+      "manifest-and-readme": "exact manifest operation and independently reviewed changed README, expected two files",
+      "no-change": "override targetVersion to v1.0.0; existing version == exact target, unchanged operation/receipt, no file payload"
+    },
+    "mutationRebinding": {
+      "none": "do not refresh any plan or authority",
+      "zip-envelope": "Refresh only the sharedTransportEnvelope size/digest values so ZIP structural negative is reached, not receipt/operation/file evidence.",
+      "receipt-envelope": "Recompute only raw receipt SHA in synthetic plan and then sharedTransportEnvelope. All independently trusted run/attempt/repository/owner/workflow/base/status/generator/operation and reviewed file/tree/diff values stay fixed, including original operation SHA; no copying changed receipt field into authority. Raw malformed JSON cases operate on bytes, not by round-tripping typed marshal.",
+      "operation-envelope": "Recompute operation SHA in synthetic receipt and plan (even for deliberately malformed raw operation), raw receipt SHA and sharedTransportEnvelope. Retain independent operation identity, typed expected roles/source/tag/release/file/tree evidence and exact receipt authority. Raw JSON mutations (duplicate key, case alias, trailing root, invalid UTF8, numeric tokens) operate on serialized bytes; do not normalize by marshaling before verification.",
+      "note": "Apply all mutations before repeating indicated envelope recomputation once. Preserve independently trusted facts outside explicit rebinding. Use expected reason family only after confirming other required invariants still hold; if fixture construction cannot isolate the fault, treat test as fixture HOLD, not behavioral proof.",
+      "projection-envelope": "Change only target manifest fields in a synthetic fixture, recompute local file bytes/after blob/SHA256/size, operation result tree/diff, receipt operation_tree equal to the recomputed manifest-only result tree, and receipt final tree/diff, operation SHA and receipt SHA, sharedTransportEnvelope, and copy only these computed file/tree/diff expectations into independently supplied synthetic plan. Keep base and independent approved release/source identity, exact role map, non-release field projection and authorization FIXED. This deliberate synthetic self-consistency control allows the file stage to pass and requires semantic manifest-projection refusal. It does not authorize changed metadata in a real plan.",
+      "readme-self-consistency-envelope": "For mutated README, recompute receipt file after blob/SHA256/size, receipt tree/diff and receipt SHA, sharedTransportEnvelope; operation manifest+operation digest unchanged. Keep independently reviewed expected README postimage, exact planned file bytes/hash and final tree/diff FIXED; file-custody must refuse before tree/diff. This is not projection-rebinding.",
+      "numericMutation": "increment-integer produces a JSON integer token (receipt file size); increment-decimal-string converts valid decimal-string asset size to integer in fixture builder, adds the positive delta, formats canonical positive decimal string, never changes JSON type or accepts overflow.",
+      "rawJSONMutations": "duplicate-key repeats exact literal key in serialized object; rename-key changes only spelling, append-raw appends raw bytes after complete JSON, replace-raw inserts literal JSON token, replace-raw-string-byte changes one byte inside quoted string to supplied hex byte without Unicode replacement, replace-with-nested-arrays constructs specified bounded >depth JSON (fixture-only). Keep other prerequisite checks valid. Non-array/nonboolean controls are valid JSON wrong type; legitimate booleans/arrays in positive operation remain valid.",
+      "sharedTransportEnvelope": "All five non-none envelope modes (zip-envelope, receipt-envelope, operation-envelope, projection-envelope, readme-self-consistency-envelope) MUST recompute exact final ZIP byte size and SHA256 once and set BOTH values identically in the synthetic reviewed plan, the separate individual artifact observation, and the exact matching entry in the independently constructed complete run-scoped artifact listing. Keep artifact ID/name/run/expiry, listing scope/completeness/membership and every other authority value unchanged. Apply this shared update after the mode-specific operations; none never changes plan, observation or listing."
+    },
+    "checks": "Reason families are isolated invariant test targets, not exact error messages; use explicit precedence. Every refusal and no-change preserves exact base/index bytes, zero writer calls, no raw token/archive leakage. Positive proposal detached and exact, zero provider mutation.",
+    "observedAuthority": "Construct independently from the synthetic plan: run.id is exact positive decimal string, status completed, conclusion success, exact approved synthetic actor/repo/owner/ref/workflow/blob/attempt; artifact id/name/size/SHA256/expiry and workflow_run.id reflect independently captured run-scoped artifact metadata. Each baseline uses a unique fixed synthetic run/attempt and exact generated artifact name, not provider-derived values. Independently construct complete run-scoped artifact listing with exactly one expected artifact ID, matching its name, size, SHA, nonexpired status and run association to the separate per-artifact observation. Reject missing/duplicate/conflicting/incomplete listing or wrong run scope; no absence inference from incomplete pagination. Reserve every mutation value 999 (including its string form) and attempt 2 exclusively for negatives: no positive seed run, attempt, artifact, repository/owner/actor ID or selected asset identity may equal 999, and all positive attempts are 1; assert these constraints before applying any mutation.",
+    "fixedPublicRepositoryIdentity": {
+      "repository": "GoCodeAlone/workflow-registry",
+      "repository_id": "1163950497",
+      "repository_owner_id": "66024440",
+      "workflow_ref": "GoCodeAlone/workflow-registry/.github/workflows/sync-registry-manifests.yml@refs/heads/main",
+      "ref": "refs/heads/main",
+      "event": "workflow_dispatch",
+      "note": "Use these fixed constants in the synthetic positive plan, observed authority and receipt. Mutated values must fail; never create scope override flags or relax production constants. Synthetic approved actor is a fixture plan assertion only."
+    }
+  },
+  "cases": [
+    {
+      "id": "valid-manifest-only",
+      "variant": "manifest-only",
+      "mutation": [],
+      "expected": "verified-proposal",
+      "checks": [
+        "exact-output-paths",
+        "exact-output-bytes",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "valid-derived-readme",
+      "variant": "manifest-and-readme",
+      "mutation": [],
+      "expected": "verified-proposal",
+      "checks": [
+        "exact-output-paths",
+        "exact-output-bytes",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "valid-no-change",
+      "variant": "no-change",
+      "mutation": [],
+      "expected": "no-change",
+      "checks": [
+        "exact-output-paths",
+        "exact-output-bytes",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "foreign-run",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "repository_id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-owner",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "repository_owner_id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-workflow",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "workflow_path",
+          "value": ".github/workflows/other.yml",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-workflow-blob",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "workflow_blob",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-event",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "event",
+          "value": "repository_dispatch",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-ref",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "ref",
+          "value": "refs/heads/other",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "failed-run-conclusion",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "conclusion",
+          "value": "failure",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "incomplete-run-status",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "status",
+          "value": "in_progress",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-run-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-attempt",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "attempt",
+          "value": "2",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-actor",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run",
+          "op": "replace",
+          "path": "actor",
+          "value": "unapproved-fixture-actor",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:run-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "stale-current-main",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "current-main",
+          "op": "replace",
+          "path": "commit",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:base-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "unsigned-base",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "current-main",
+          "op": "replace",
+          "path": "verified",
+          "value": false,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:base-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-artifact-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "replace",
+          "path": "id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-artifact-name",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "replace",
+          "path": "name",
+          "value": "registry-inert-custody-999-1",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-artifact-run-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "replace",
+          "path": "workflow_run.id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "artifact-missing-from-run-list",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run-artifacts",
+          "op": "remove",
+          "path": "entries[expected-artifact-id]",
+          "value": null,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "artifact-conflicting-list-duplicate",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run-artifacts",
+          "op": "duplicate-conflicting",
+          "path": "entries[expected-artifact-id]",
+          "value": {
+            "name": "registry-inert-custody-999-1",
+            "sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "artifact-identical-list-duplicate",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run-artifacts",
+          "op": "duplicate",
+          "path": "entries[expected-artifact-id]",
+          "value": null,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "artifact-list-incomplete",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run-artifacts",
+          "op": "replace",
+          "path": "complete",
+          "value": false,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "artifact-list-wrong-run",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-run-artifacts",
+          "op": "replace",
+          "path": "run_id",
+          "value": "999",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-artifact-size",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "increment",
+          "path": "size",
+          "value": 1,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-artifact-digest",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "replace",
+          "path": "sha256",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "expired-artifact",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "observed-artifact",
+          "op": "replace",
+          "path": "expired",
+          "value": true,
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:artifact-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-traversal",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "rename",
+          "path": "manifest.json",
+          "value": "../manifest.json",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-case-alias",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "rename",
+          "path": "manifest.json",
+          "value": "Manifest.json",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-duplicate",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "duplicate",
+          "path": "manifest.json",
+          "value": null,
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-extra-member",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "add",
+          "path": "unreviewed.txt",
+          "value": "fixture",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-directory",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "entry-mode",
+          "path": "manifest.json",
+          "value": "directory",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-symlink",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "entry-mode",
+          "path": "manifest.json",
+          "value": "symlink",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-executable",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "entry-mode",
+          "path": "manifest.json",
+          "value": "regular-executable",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-encrypted",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "set-flag",
+          "path": "manifest.json",
+          "value": "encrypted",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-missing-payload",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "remove",
+          "path": "manifest.json",
+          "value": null,
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-bomb",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "oversize-uncompressed",
+          "path": "manifest.json",
+          "value": 1048577,
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-bounds",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "zip-crc-failure",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "corrupt-crc",
+          "path": "manifest.json",
+          "value": null,
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-read",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-duplicate-key",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "duplicate-key",
+          "path": "schema",
+          "value": "registry-sync-custody.v1",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-case-alias",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "rename-key",
+          "path": "schema",
+          "value": "Schema",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-unknown-field",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "add",
+          "path": "extra",
+          "value": "fixture",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-exponent-size",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace-raw",
+          "path": "files[manifest].size",
+          "value": "1e2",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-run",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "run_id",
+          "value": "999",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-attempt",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "run_attempt",
+          "value": "2",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-repository",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "repository",
+          "value": "fixture-owner/other",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-repository-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "repository_id",
+          "value": "999",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-owner-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "repository_owner_id",
+          "value": "999",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-workflow-ref",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "workflow_ref",
+          "value": "GoCodeAlone/workflow-registry/.github/workflows/other.yml@refs/heads/main",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-workflow-blob",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "workflow_blob",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-event",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "event",
+          "value": "repository_dispatch",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-ref",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "ref",
+          "value": "refs/heads/other",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-base-commit",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "base_commit",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-base-tree",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "base_tree",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-status",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "status",
+          "value": "inert-no-change",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-generator-sha",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "generator_sha256",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-operation-sha",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "operation_sha256",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-plugin",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "plugin",
+          "value": "other",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-target",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "target_version",
+          "value": "v1.0.2",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-missing-required-run",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "remove",
+          "path": "run_id",
+          "value": null,
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-missing-files",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "remove",
+          "path": "files",
+          "value": null,
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-null-files",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "files",
+          "value": null,
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-trailing-value",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "append-raw",
+          "path": "bytes",
+          "value": "{}",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-invalid-utf8",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace-raw-string-byte",
+          "path": "workflow_ref",
+          "value": {
+            "hex": "ff"
+          },
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-excessive-depth",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace-with-nested-arrays",
+          "path": "files",
+          "value": {
+            "depth": 33,
+            "leaf": "fixture"
+          },
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-generator",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "generator_version",
+          "value": "v0.96.2",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-binding",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-untrusted-v2",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "schema",
+          "value": "registry-sync-custody.v2",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:receipt-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-foreign-path",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "files[manifest].path",
+          "value": "plugins/other/manifest.json",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-before",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "files[manifest].before_blob",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-after",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "files[manifest].after_blob",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-file-sha",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "files[manifest].sha256",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-wrong-file-size",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "increment-integer",
+          "path": "files[manifest].size",
+          "value": 1,
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-result-tree-drift",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "result_tree",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:tree-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "receipt-diff-drift",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "receipt",
+          "op": "replace",
+          "path": "diff_digest",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "receipt-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:tree-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-duplicate-root-key",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "duplicate-key",
+          "path": "schema",
+          "value": "registry-sync-operation.v1",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-duplicate-nested-key",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "duplicate-key",
+          "path": "assets[linux-arm64].size",
+          "value": "42",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-casefold-root-alias",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "rename-key",
+          "path": "schema",
+          "value": "Schema",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-casefold-nested-alias",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "rename-key",
+          "path": "assets[linux-arm64].size",
+          "value": "Size",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-unknown-root-field",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "add",
+          "path": "extra",
+          "value": "fixture",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-unknown-nested-field",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "add",
+          "path": "assets[linux-arm64].extra",
+          "value": "fixture",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-trailing-value",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "append-raw",
+          "path": "bytes",
+          "value": "{}",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-invalid-utf8",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace-raw-string-byte",
+          "path": "source",
+          "value": {
+            "hex": "ff"
+          },
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-numeric-size-token",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace-raw",
+          "path": "assets[linux-arm64].size",
+          "value": "42",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-numeric-id-token",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace-raw",
+          "path": "release.id",
+          "value": "42",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-nonboolean-immutable",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "release.immutable",
+          "value": "true",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-nonarray-assets",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "assets",
+          "value": {},
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-v2-unqualified",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "schema",
+          "value": "registry-sync-operation.v2",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:operation-schema",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-mutable-release",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "release.immutable",
+          "value": false,
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-wrong-source",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "source_sha",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "operation-envelope"
+        },
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "tag_objects[last].sha",
+          "value": "1111111111111111111111111111111111111111",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "operation-checksums-drift",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "checksums_digest",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "operation-envelope"
+        },
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "assets[checksums.txt].digest",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "selected-role-missing",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "remove",
+          "path": "assets[linux-arm64]",
+          "value": null,
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "selected-role-wrong-asset-id",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "assets[linux-arm64].id",
+          "value": "999",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "selected-role-wrong-digest",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "assets[linux-arm64].digest",
+          "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "operation-envelope"
+        },
+        {
+          "target": "operation",
+          "op": "replace",
+          "path": "checksums[linux-arm64].sha256",
+          "value": "0000000000000000000000000000000000000000000000000000000000000000",
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "selected-role-wrong-size",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "operation",
+          "op": "increment-decimal-string",
+          "path": "assets[linux-arm64].size",
+          "value": 1,
+          "rebind": "operation-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:release-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "manifest-role-substitution",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "manifest",
+          "op": "replace",
+          "path": "downloads[linux-arm64].url",
+          "value": "https://github.com/fixture-owner/foo/releases/download/v1.0.1/foo-linux-amd64.tar.gz",
+          "rebind": "projection-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:manifest-projection",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "manifest-identity-drift",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "manifest",
+          "op": "replace",
+          "path": "repository",
+          "value": "https://github.com/example.invalid/other",
+          "rebind": "projection-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:manifest-projection",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "manifest-unknown-nonrelease-field",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "manifest",
+          "op": "add",
+          "path": "unreviewed_fixture_field",
+          "value": "unexpected",
+          "rebind": "projection-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:manifest-projection",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "readme-not-reviewed-postimage",
+      "variant": "manifest-and-readme",
+      "mutation": [
+        {
+          "target": "README.md",
+          "op": "append",
+          "path": "bytes",
+          "value": "unreviewed fixture text\n",
+          "rebind": "readme-self-consistency-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:file-custody",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "readme-only-no-change",
+      "variant": "no-change",
+      "mutation": [
+        {
+          "target": "zip",
+          "op": "add",
+          "path": "README.md",
+          "value": "unreviewed fixture text\n",
+          "rebind": "zip-envelope"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:zip-shape",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "ambient-git-filter",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "checkout",
+          "op": "config",
+          "path": "filter.fixture.clean",
+          "value": "fixture-canary-command",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:checkout-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "wrong-index",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "checkout",
+          "op": "stage",
+          "path": "plugins/foo/manifest.json",
+          "value": "unreviewed fixture postimage",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:checkout-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    },
+    {
+      "id": "checkout-symlink",
+      "variant": "manifest-only",
+      "mutation": [
+        {
+          "target": "checkout",
+          "op": "replace-with-symlink",
+          "path": "plugins/foo/manifest.json",
+          "value": "../foreign.json",
+          "rebind": "none"
+        }
+      ],
+      "expected": "refuse",
+      "checks": [
+        "reason:checkout-authority",
+        "no-proposal",
+        "zero-provider-mutations",
+        "base-checkout-unchanged"
+      ]
+    }
+  ]
+}
