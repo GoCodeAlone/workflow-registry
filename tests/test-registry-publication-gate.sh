@@ -59,5 +59,5 @@ for job in ['build', 'deploy']:
 assert 'continue-on-error:' not in pub['validate']
 assert not re.search(r'(?m)^\s+gh pr merge\b', sync), 'sync must propose, not merge'
 assert 'Independent review of the exact PR and successful Registry validation are required before merge.' in sync
-print('PASS: stable PR aggregate rejects failed/skipped/cancelled/missing results; immutable main publication reuses it on every trigger; sync only proposes PRs')
+print('PASS: stable PR aggregate rejects failed/skipped/cancelled/missing results; immutable main publication reuses it on every trigger; sync remains inert and cannot merge')
 PYTEST
