@@ -28,14 +28,14 @@
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "8ce55809c846030afa8594e1a8f94eb340da306b68a7fd3b7f642c325c3ef40c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute/releases/download/v0.1.17/workflow-plugin-compute-darwin-arm64.tar.gz"
+      "sha256": "72d03612db827d63d313c1001b4830eb541a9430e0bf4d7f7c92b14f5e631854",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute/releases/download/v0.1.18/workflow-plugin-compute-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "1331d7a0692f47dc7ad698f59cead52e275619907c9a57e790b24a3a8701cdf2",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute/releases/download/v0.1.17/workflow-plugin-compute-linux-amd64.tar.gz"
+      "sha256": "90d20d8709a07ad581a7165112fcce2789667a62f18047492b293a96436b69fc",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-compute/releases/download/v0.1.18/workflow-plugin-compute-linux-amd64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-compute",
@@ -53,5 +53,5 @@
   "status": "verified",
   "tier": "community",
   "type": "external",
-  "version": "0.1.17"
+  "version": "0.1.18"
 }
