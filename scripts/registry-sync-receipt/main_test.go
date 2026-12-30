@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -202,5 +205,333 @@ func TestGitChildEnvironmentCredentialBoundary(t *testing.T) {
 	}
 	if len(env) != 6 {
 		t.Fatal("unexpected child environment")
+	}
+}
+
+// These are independent synthetic observations, not a released generator or
+// provider. No report or receipt under test supplies the expected pins.
+type trial342V2 struct {
+	in     input
+	review reviewedV2
+	base   reviewed342Baseline
+}
+
+func wire342V2(t *testing.T, o operationV2) []byte {
+	t.Helper()
+	var fields map[string]any
+	must(t, json.Unmarshal(reviewed342JSON(t, o), &fields))
+	// The fixture has string IDs/sizes and an HTML-sensitive commitish.
+	return bytes.ReplaceAll(reviewed342JSON(t, fields), []byte(`\u0026`), []byte("&"))
+}
+
+func release342V2(t *testing.T) (operationV2, []byte) {
+	t.Helper()
+	const repo = "GoCodeAlone/workflow-plugin-github"
+	const origin = "https://github.com/" + repo
+	const tag = "v1.2.0"
+	const prefix = origin + "/releases/download/" + tag + "/"
+	v := operationV2{Artifact: "workflow-plugin-github", MetadataFile: "plugin.json"}
+	v.Schema, v.Plugin, v.Repository, v.Source = "registry-sync-operation.v2", "github", repo, origin
+	v.OldVersion, v.NewVersion, v.Tag = "1.1.4", "1.2.0", tag
+	v.Release.ID, v.Release.TagName, v.Release.TargetCommitish, v.Release.Immutable = "101", tag, "main&fixture", true
+	v.SourceSHA = strings.Repeat("a", 40)
+	v.TagObjects = []tagObject{{"tag", strings.Repeat("b", 40)}, {"commit", v.SourceSHA}}
+	v.SourceDigest = digest([]byte(`{"name":"workflow-plugin-github","version":"0.0.0"}`))
+	var sums strings.Builder
+	var downloads []map[string]string
+	for _, family := range []string{"github", "workflow-plugin-github"} {
+		for _, platform := range []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64", "windows-amd64", "windows-arm64"} {
+			goos, arch, _ := strings.Cut(platform, "-")
+			name := family + "-" + platform + ".tar.gz"
+			body := []byte("synthetic bytes " + name)
+			d := digest(body)
+			id, size := strconv.Itoa(200+len(v.Assets)), strconv.Itoa(len(body))
+			v.Assets = append(v.Assets, asset{id, name, size, prefix + name, d})
+			v.Checksums = append(v.Checksums, checksum{name, d[7:]})
+			sums.WriteString(d[7:] + "  " + name + "\n")
+			if family == "workflow-plugin-github" {
+				member := digest([]byte("synthetic stamped manifest " + platform))
+				v.Selected = append(v.Selected, selectionV2{id, name, goos, arch, size, d, v.SourceDigest, member})
+				downloads = append(downloads, map[string]string{"os": goos, "arch": arch, "url": prefix + name, "sha256": d[7:]})
+			}
+		}
+	}
+	v.ChecksumsDigest = digest([]byte(sums.String()))
+	v.Assets = append([]asset{{"199", "checksums.txt", strconv.Itoa(sums.Len()), prefix + "checksums.txt", v.ChecksumsDigest}}, v.Assets...)
+	m := map[string]any{
+		"name": "github", "version": "1.2.0", "type": "external", "private": false,
+		"repository": origin, "source": "github.com/" + repo, "downloads": downloads,
+		"opaque_counter": json.Number("9007199254740993"),
+	}
+	raw, err := json.MarshalIndent(m, "", "  ")
+	must(t, err)
+	raw = append(raw, '\n')
+	v.ManifestDigest = digest(raw)
+	return v, raw
+}
+
+func newTrial342V2(t *testing.T, variant string) trial342V2 {
+	t.Helper()
+	const path = "plugins/github/manifest.json"
+	dir := t.TempDir()
+	root := filepath.Join(dir, "repo")
+	must(t, os.MkdirAll(filepath.Join(root, "plugins/github"), 0700))
+	must(t, os.MkdirAll(filepath.Join(root, ".github/workflows"), 0700))
+	v, after := release342V2(t)
+	if variant == "rebound" {
+		after = semantic342Raw(t, after, "9007199254740993", "9007199254740994")
+		v.ManifestDigest = digest(after)
+	}
+	before := bytes.ReplaceAll(after, []byte("1.2.0"), []byte("1.1.4"))
+	v.ChangedPaths = []string{path}
+	if variant == "no-change" || variant == "rebound" {
+		v.OldVersion = v.NewVersion
+		before = bytes.Clone(after)
+		v.ChangedPaths = []string{}
+	}
+	put(t, filepath.Join(root, path), before)
+	readme := []byte("original\n")
+	put(t, filepath.Join(root, "README.md"), readme)
+	put(t, filepath.Join(root, workflowPath), []byte("fixture\n"))
+	command(t, root, "init", "-q")
+	command(t, root, "add", ".")
+	command(t, root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+	head := command(t, root, "rev-parse", "HEAD")
+	v.BaseTree = command(t, root, "rev-parse", "HEAD^{tree}")
+	review := reviewedV2{
+		Generator: "v9.9.9", GeneratorSHA: digest([]byte("synthetic generator only")),
+		SourceSHA: v.SourceSHA, Verified: true, Reason: "valid",
+		BaseTree: v.BaseTree, BaseBlob: command(t, root, "rev-parse", "HEAD:"+path),
+		BaseManifest: bytes.Clone(before), ApprovedManifest: bytes.Clone(after),
+	}
+	for i, ref := range []string{"HEAD^{tree}", "HEAD:plugins", "HEAD:plugins/github"} {
+		tree, err := git(root, "", nil, "cat-file", "tree", ref)
+		must(t, err)
+		review.Trees[i] = tree
+	}
+	put(t, filepath.Join(root, path), after)
+	command(t, root, "add", path)
+	v.ResultTree = command(t, root, "write-tree")
+	diff, err := gitDiff(root, v.BaseTree, v.ResultTree)
+	must(t, err)
+	v.DiffDigest = digest(diff)
+	review.Expected = v
+	if variant == "manifest-and-readme" {
+		readme = []byte("updated\n")
+		put(t, filepath.Join(root, "README.md"), readme)
+		command(t, root, "add", "README.md")
+	}
+	final := command(t, root, "write-tree")
+	finalDiff, err := gitDiff(root, v.BaseTree, final)
+	must(t, err)
+	raw := wire342V2(t, v)
+	in := input{root, filepath.Join(dir, "operation.json"), filepath.Join(dir, "out"), "github", v.Tag, head, "400", "1", repoName, repoID, ownerID, "refs/heads/main", "workflow_dispatch", repoName + "/" + workflowPath + "@refs/heads/main"}
+	put(t, in.report, raw)
+	r := receipt{
+		Schema: "registry-sync-custody.v1", Status: "inert-no-change", Repository: repoName, RepoID: repoID, OwnerID: ownerID,
+		Workflow: in.workflow, WorkflowBlob: command(t, root, "rev-parse", "HEAD:"+workflowPath),
+		RunID: "400", Attempt: "1", Event: in.event, Ref: in.ref, Base: head, BaseTree: v.BaseTree,
+		Generator: review.Generator, GeneratorSHA: review.GeneratorSHA, Plugin: "github", Target: v.Tag,
+		OperationSHA: digest(raw), OperationTree: v.ResultTree, ResultTree: final, DiffDigest: digest(finalDiff), Files: []fileReceipt{},
+	}
+	payload := map[string][]byte{"operation.json": raw}
+	work := map[string][]byte{path: after, "README.md": readme}
+	for _, file := range []string{"README.md", path} {
+		old := command(t, root, "rev-parse", "HEAD:"+file)
+		blob := command(t, root, "rev-parse", ":"+file)
+		if old != blob {
+			r.Status = "inert-proposal"
+			r.Files = append(r.Files, fileReceipt{file, old, blob, digest(work[file]), len(work[file])})
+			payload[filepath.Base(file)] = bytes.Clone(work[file])
+		}
+	}
+	command(t, root, "reset", "-q", "HEAD", "--", path, "README.md")
+	payload["receipt.json"] = reviewed342JSON(t, r)
+	b := reviewed342Baseline{
+		PlanReceipt: r, PlanOperation: v.operation, Payload: payload, SourceBytes: bytes.Clone(after),
+		OperationBytes: raw, ReceiptBytes: payload["receipt.json"], Archive: reviewed342Archive(t, payload),
+		Root: root, WorktreeBytes: work,
+	}
+	b.FilesBefore, err = git(root, "", nil, "status", "--porcelain", "-z")
+	must(t, err)
+	b.IndexBefore, err = os.ReadFile(filepath.Join(root, ".git/index"))
+	must(t, err)
+	return trial342V2{in, review, b}
+}
+
+func TestReviewedV2Create342(t *testing.T) {
+	for _, variant := range []string{"manifest-only", "manifest-and-readme", "no-change"} {
+		t.Run(variant, func(t *testing.T) {
+			f := newTrial342V2(t, variant)
+			got, err := createReviewedV2(f.in, f.review)
+			must(t, err)
+			entries, err := os.ReadDir(f.in.out)
+			must(t, err)
+			if !reflect.DeepEqual(got, f.base.PlanReceipt) || len(entries) != len(f.base.Payload) {
+				t.Fatal("receipt or file census mismatch")
+			}
+			for name, want := range f.base.Payload {
+				got, err := os.ReadFile(filepath.Join(f.in.out, name))
+				must(t, err)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("wrong %s bytes", name)
+				}
+			}
+			reviewed342Unchanged(t, f.base)
+		})
+	}
+}
+
+func TestReviewedV2CreateRefusals342(t *testing.T) {
+	f := newTrial342V2(t, "no-change")
+	for _, name := range []string{"v1-entry", "v1-generator", "v1-binary", "unsigned", "invalid-reason", "other-commit", "no-review", "downgrade", "unapproved-member", "wrong-noop-digest", "readme-only"} {
+		t.Run(name, func(t *testing.T) {
+			in, review := f.in, f.review
+			in.out = filepath.Join(t.TempDir(), "out")
+			raw := f.base.OperationBytes
+			var v operationV2
+			must(t, json.Unmarshal(raw, &v))
+			switch name {
+			case "v1-generator":
+				review.Generator = generatorVersion
+			case "v1-binary":
+				review.GeneratorSHA = "sha256:" + generatorSHA
+			case "unsigned":
+				review.Verified = false
+			case "invalid-reason":
+				review.Reason = "unknown_key"
+			case "other-commit":
+				review.SourceSHA = strings.Repeat("c", 40)
+			case "no-review":
+				review = reviewedV2{}
+			case "downgrade":
+				v.Schema = "registry-sync-operation.v1"
+				raw = reviewed342JSON(t, v.operation)
+			case "unapproved-member":
+				v.Selected[3].ManifestDigest = digest([]byte("other stamped bytes"))
+				raw = wire342V2(t, v)
+			case "wrong-noop-digest":
+				v.ManifestDigest = digest([]byte("not the checkout"))
+				review.Expected = v
+				raw = wire342V2(t, v)
+			case "readme-only":
+				p := filepath.Join(in.root, "README.md")
+				put(t, p, []byte("unrelated\n"))
+				defer put(t, p, f.base.WorktreeBytes["README.md"])
+			}
+			put(t, in.report, raw)
+			var got receipt
+			var err error
+			if name == "v1-entry" {
+				got, err = create(in)
+			} else {
+				got, err = createReviewedV2(in, review)
+			}
+			if err == nil || !reflect.DeepEqual(got, receipt{}) {
+				t.Fatal("invalid review produced receipt")
+			}
+			if _, err := os.Stat(in.out); !os.IsNotExist(err) {
+				t.Fatal("unexpected output")
+			}
+		})
+	}
+	reviewed342Unchanged(t, f.base)
+}
+
+func TestReviewedV2Wire342(t *testing.T) {
+	f := newTrial342V2(t, "manifest-only")
+	for _, name := range []string{
+		"control", "assets-128", "assets-129", "sums-128", "sums-129", "name-128", "name-129",
+		"wrong-schema", "sibling-role", "metadata", "missing", "duplicate", "reordered", "wrong-os", "wrong-arch", "wrong-id",
+		"wrong-size", "wrong-archive", "wrong-source", "bad-member", "wrong-sum", "missing-cli-sum", "missing-cli-asset", "checksum-digest",
+		"oversize-archive", "overflow", "numeric", "aliased", "duplicate-key", "extra", "trailing", "whitespace", "escaped-html",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var v operationV2
+			must(t, json.Unmarshal(f.base.OperationBytes, &v))
+			pass := false
+			switch name {
+			case "control":
+				pass = true
+			case "assets-128", "assets-129":
+				pass = name == "assets-128"
+				for len(v.Assets) < map[bool]int{true: 128, false: 129}[pass] {
+					id := strconv.Itoa(1000 + len(v.Assets))
+					filename := "z-" + id + ".txt"
+					v.Assets = append(v.Assets, asset{id, filename, "1", v.Source + "/releases/download/" + v.Tag + "/" + filename, ""})
+				}
+			case "sums-128", "sums-129":
+				pass = name == "sums-128"
+				for len(v.Checksums) < map[bool]int{true: 128, false: 129}[pass] {
+					v.Checksums = append(v.Checksums, checksum{"z-" + strconv.Itoa(1000+len(v.Checksums)), strings.Repeat("1", 64)})
+				}
+			case "name-128", "name-129":
+				pass = name == "name-128"
+				v.Checksums = append(v.Checksums, checksum{strings.Repeat("z", map[bool]int{true: 128, false: 129}[pass]), strings.Repeat("1", 64)})
+			case "wrong-schema":
+				v.Schema = "registry-sync-operation.v1"
+			case "sibling-role":
+				v.Artifact = "github"
+			case "metadata":
+				v.MetadataFile = "plugin.atlas.json"
+			case "missing":
+				v.Selected = v.Selected[:5]
+			case "duplicate":
+				v.Selected[1] = v.Selected[0]
+			case "reordered":
+				v.Selected[0], v.Selected[1] = v.Selected[1], v.Selected[0]
+			case "wrong-os":
+				v.Selected[0].OS = "linux"
+			case "wrong-arch":
+				v.Selected[0].Arch = "arm64"
+			case "wrong-id":
+				v.Selected[0].ID = "1"
+			case "wrong-size":
+				v.Selected[0].Size = "1"
+			case "wrong-archive":
+				v.Selected[0].ArchiveDigest = v.Assets[1].Digest
+			case "wrong-source":
+				v.Selected[0].SourceDigest = v.Assets[1].Digest
+			case "bad-member":
+				v.Selected[0].ManifestDigest = ""
+			case "wrong-sum":
+				v.Checksums[6].SHA256 = v.Checksums[0].SHA256
+			case "missing-cli-sum":
+				v.Checksums = v.Checksums[1:]
+			case "missing-cli-asset":
+				v.Assets = append(v.Assets[:1], v.Assets[2:]...)
+			case "checksum-digest":
+				v.Assets[0].Digest = ""
+			case "oversize-archive":
+				v.Assets[7].Size = "67108865"
+				v.Selected[0].Size = v.Assets[7].Size
+			case "overflow":
+				v.Release.ID = "9223372036854775808"
+			}
+			raw := wire342V2(t, v)
+			switch name {
+			case "numeric":
+				raw = semantic342Raw(t, raw, `"id":"101"`, `"id":101`)
+			case "aliased":
+				raw = semantic342Raw(t, raw, `"artifact":`, `"Artifact":`)
+			case "duplicate-key":
+				raw = semantic342Raw(t, raw, `"artifact":`, `"artifact":"workflow-plugin-github","artifact":`)
+			case "extra":
+				raw = semantic342Raw(t, raw, `"artifact":`, `"extra":true,"artifact":`)
+			case "trailing":
+				raw = append(raw, []byte("{}")...)
+			case "whitespace":
+				raw = append(raw, '\n')
+			case "escaped-html":
+				raw = semantic342Raw(t, raw, "main&fixture", `main\u0026fixture`)
+			}
+			// Rebind expected fields to exercise structural checks independently.
+			review := f.review
+			review.Expected = v
+			_, err := decodeReviewedV2(raw, review)
+			if (err == nil) != pass {
+				t.Fatalf("accepted=%v, want %v", err == nil, pass)
+			}
+		})
 	}
 }

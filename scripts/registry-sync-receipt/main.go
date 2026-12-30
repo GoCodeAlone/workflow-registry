@@ -15,8 +15,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -347,6 +349,15 @@ func exactPath(root, rel string) error {
 	return nil
 }
 func create(in input) (receipt, error) {
+	return createWithReview(in, nil)
+}
+
+// Inert only. The existing positional entry cannot select this path.
+func createReviewedV2(in input, review reviewedV2) (receipt, error) {
+	return createWithReview(in, &review)
+}
+
+func createWithReview(in input, review *reviewedV2) (receipt, error) {
 	r := receipt{Files: []fileReceipt{}}
 	fail := func(reason string) (receipt, error) { return receipt{}, errors.New(reason) }
 	if in.repo != repoName || in.repoID != repoID || in.ownerID != ownerID || in.ref != "refs/heads/main" || in.event != "workflow_dispatch" || in.workflow != repoName+"/"+workflowPath+"@refs/heads/main" || !oidRE.MatchString(in.base) || !decimalRE.MatchString(in.run) || !decimalRE.MatchString(in.attempt) || !pluginRE.MatchString(in.plugin) || !versionRE.MatchString(in.target) {
@@ -394,17 +405,24 @@ func create(in input) (receipt, error) {
 		return fail("invalid operation report")
 	}
 	var o operation
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if e = dec.Decode(&o); e != nil {
-		return fail("unrecognized operation report")
+	if review != nil {
+		o, e = decodeReviewedV2(raw, *review)
+		if e != nil || !review.matchesBase(tree) {
+			return fail("unapproved operation or base")
+		}
+	} else {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if e = dec.Decode(&o); e != nil {
+			return fail("unrecognized operation report")
+		}
 	}
 	manifest := "plugins/" + in.plugin + "/manifest.json"
 	if !validOperationEvidence(o) {
 		return fail("invalid operation evidence shape")
 	}
 
-	if o.Schema != "registry-sync-operation.v1" || o.Plugin != in.plugin || o.Tag != in.target || o.NewVersion != strings.TrimPrefix(in.target, "v") || o.Release.TagName != in.target || !o.Release.Immutable || !decimalRE.MatchString(o.Release.ID) || o.BaseTree != tree || !oidRE.MatchString(o.ResultTree) || !oidRE.MatchString(o.SourceSHA) || !shaRE.MatchString(o.SourceDigest) || !shaRE.MatchString(o.ChecksumsDigest) || !shaRE.MatchString(o.DiffDigest) || o.ChangedPaths == nil || len(o.ChangedPaths) > 1 || (len(o.ChangedPaths) == 1 && o.ChangedPaths[0] != manifest) {
+	if (review == nil && o.Schema != "registry-sync-operation.v1") || o.Plugin != in.plugin || o.Tag != in.target || o.NewVersion != strings.TrimPrefix(in.target, "v") || o.Release.TagName != in.target || !o.Release.Immutable || !decimalRE.MatchString(o.Release.ID) || o.BaseTree != tree || !oidRE.MatchString(o.ResultTree) || !oidRE.MatchString(o.SourceSHA) || !shaRE.MatchString(o.SourceDigest) || !shaRE.MatchString(o.ChecksumsDigest) || !shaRE.MatchString(o.DiffDigest) || o.ChangedPaths == nil || len(o.ChangedPaths) > 1 || (len(o.ChangedPaths) == 1 && o.ChangedPaths[0] != manifest) {
 		return fail("operation bindings mismatch")
 	}
 	// This is a custody envelope for the pinned wfctl report, NOT an
@@ -468,6 +486,9 @@ func create(in input) (receipt, error) {
 			if e != nil || len(baseData) > limit {
 				return fail("base manifest unavailable")
 			}
+			if review != nil && !review.matchesManifest(baseData, b) {
+				return fail("unapproved registry manifest")
+			}
 			old, oldErr := manifestProjection(baseData)
 			new, newErr := manifestProjection(b)
 			if oldErr != nil || newErr != nil || old.Version != o.OldVersion || new.Version != o.NewVersion || old.Repository != new.Repository || old.Source != new.Source {
@@ -522,6 +543,9 @@ func create(in input) (receipt, error) {
 	r.BaseTree = tree
 	r.Generator = generatorVersion
 	r.GeneratorSHA = "sha256:" + generatorSHA
+	if review != nil {
+		r.Generator, r.GeneratorSHA = review.Generator, review.GeneratorSHA
+	}
 	r.Plugin = in.plugin
 	r.Target = in.target
 	r.OperationSHA = digest(raw)
@@ -559,4 +583,207 @@ func main() {
 		fmt.Fprintln(os.Stderr, "registry custody: "+e.Error())
 		os.Exit(1)
 	}
+}
+
+// This is the signed Workflow #1321 operation wire shape, not a new
+// custody envelope. The selected member digests describe stamped archive
+// members. The outer manifest digest covers the exact Registry postimage.
+type operationV2 struct {
+	operation
+	Artifact       string        `json:"artifact"`
+	MetadataFile   string        `json:"metadata_file"`
+	Selected       []selectionV2 `json:"selected"`
+	ManifestDigest string        `json:"manifest_digest"`
+}
+
+type selectionV2 struct {
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	OS             string `json:"os"`
+	Arch           string `json:"arch"`
+	Size           string `json:"size"`
+	ArchiveDigest  string `json:"archive_digest"`
+	SourceDigest   string `json:"source_digest"`
+	ManifestDigest string `json:"manifest_digest"`
+}
+
+const (
+	v2Manifest = "plugins/github/manifest.json"
+	v2Repo     = "GoCodeAlone/workflow-plugin-github"
+	v2Origin   = "https://github.com/" + v2Repo
+)
+
+// Trusted inputs supplied independently of the candidate. The reviewer
+// pins a qualified generator, signed peeled commit observation, complete
+// release and selected evidence, and actual base and approved bytes. The
+// report itself does not attest a signature. No CLI supplies these pins.
+type reviewedV2 struct {
+	Generator, GeneratorSHA string
+	SourceSHA               string
+	Verified                bool
+	Reason                  string
+	Expected                operationV2
+	BaseTree, BaseBlob      string
+	Trees                   [3][]byte // raw root, plugins and plugins/github
+	BaseManifest            []byte
+	ApprovedManifest        []byte
+}
+
+func decodeReviewedV2(raw []byte, review reviewedV2) (operation, error) {
+	var v operationV2
+	invalid := errors.New("unapproved v2 operation")
+	if !strictSemanticRecord(raw, &v, true) || v.Schema != "registry-sync-operation.v2" ||
+		!validOperationEvidence(v.operation) || v.ChangedPaths == nil || !reflect.DeepEqual(v, review.Expected) {
+		return operation{}, invalid
+	}
+	// Strict shape above rejects numbers, aliases and unknown/missing keys.
+	// Re-encode the JSON value (sorted map keys), not Go struct order.
+	value, err := semanticJSON(raw, true)
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if err != nil || encoder.Encode(value) != nil || !bytes.Equal(bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), raw) {
+		return operation{}, invalid
+	}
+	if !versionRE.MatchString(review.Generator) || review.Generator == generatorVersion ||
+		!shaRE.MatchString(review.GeneratorSHA) || review.GeneratorSHA == "sha256:"+generatorSHA ||
+		!review.Verified || review.Reason != "valid" || review.SourceSHA != v.SourceSHA ||
+		v.Plugin != "github" || v.Repository != v2Repo || v.Source != v2Origin || v.Tag != "v1.2.0" ||
+		v.Artifact != "workflow-plugin-github" || v.MetadataFile != "plugin.json" ||
+		v.BaseTree != review.BaseTree || !shaRE.MatchString(v.ManifestDigest) || !v.validSelection() {
+		return operation{}, invalid
+	}
+	return v.operation, nil
+}
+
+var platformV2 = regexp.MustCompile(`[-_](darwin|linux|windows)[-_](amd64|arm64|386)(\.tar\.gz|\.tgz)?$`)
+
+func positiveV2(s string) bool {
+	n, err := strconv.ParseInt(s, 10, 64)
+	return err == nil && n > 0 && strconv.FormatInt(n, 10) == s
+}
+
+// Called only after validOperationEvidence has checked the Registry's
+// independent 128-entry bounds, tag chain, ordering and unique IDs.
+func (v operationV2) validSelection() bool {
+	if len(v.Selected) != 6 || !positiveV2(v.Release.ID) {
+		return false
+	}
+	sums := make(map[string]string)
+	for _, c := range v.Checksums {
+		sums[c.Name] = "sha256:" + c.SHA256
+	}
+	assets := make(map[string]asset)
+	seen := make(map[string]bool)
+	for _, a := range v.Assets {
+		key := strings.ToLower(a.Name)
+		if seen[key] || !positiveV2(a.ID) || !positiveV2(a.Size) ||
+			a.URL != v2Origin+"/releases/download/"+v.Tag+"/"+a.Name ||
+			(platformV2.MatchString(a.Name) && sums[a.Name] == "") {
+			return false
+		}
+		seen[key] = true
+		assets[a.Name] = a
+	}
+	checks := assets["checksums.txt"]
+	size, err := strconv.ParseInt(checks.Size, 10, 64)
+	if err != nil || size > limit || checks.Digest != v.ChecksumsDigest {
+		return false
+	}
+	for i, platform := range []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64", "windows-amd64", "windows-arm64"} {
+		// This reviewed release also has six standalone CLI archives.
+		// Their metadata and sums are required but never selected.
+		if _, ok := assets["github-"+platform+".tar.gz"]; !ok {
+			return false
+		}
+		name := "workflow-plugin-github-" + platform + ".tar.gz"
+		p, a := v.Selected[i], assets[name]
+		goos, arch, _ := strings.Cut(platform, "-")
+		size, err := strconv.ParseInt(a.Size, 10, 64)
+		if err != nil || size > 64<<20 || p.Name != name || p.OS != goos || p.Arch != arch ||
+			p.ID != a.ID || p.Size != a.Size || p.SourceDigest != v.SourceDigest ||
+			p.ArchiveDigest != a.Digest || p.ArchiveDigest != sums[name] || !shaRE.MatchString(p.ManifestDigest) {
+			return false
+		}
+	}
+	return true
+}
+
+func validManifestValueV2(value any) bool {
+	switch v := value.(type) {
+	case map[string]any:
+		for key, child := range v {
+			if key == "" || strings.IndexFunc(key, func(r rune) bool { return r < 32 || r > 126 }) >= 0 || !validManifestValueV2(child) {
+				return false
+			}
+		}
+	case []any:
+		for _, child := range v {
+			if !validManifestValueV2(child) {
+				return false
+			}
+		}
+	case string:
+		return !strings.ContainsRune(v, utf8.RuneError)
+	}
+	return true
+}
+
+func manifestV2(raw []byte) (map[string]any, bool) {
+	value, err := semanticJSON(raw, false)
+	m, ok := value.(map[string]any)
+	if err != nil || !ok || !validManifestValueV2(m) || m["name"] != "github" || m["type"] != "external" || m["repository"] != v2Origin {
+		return nil, false
+	}
+	for key := range m {
+		switch strings.ToLower(key) {
+		case "name", "version", "repository", "source", "downloads", "type", "private":
+			if key != strings.ToLower(key) {
+				return nil, false
+			}
+		}
+	}
+	if private, exists := m["private"]; exists && private != false {
+		return nil, false
+	}
+	// Both fields exist in the reviewed catalog. The secondary spelling
+	// may differ from repository but must identify the same exact source.
+	s, ok := m["source"].(string)
+	switch strings.TrimSuffix(s, ".git") {
+	case v2Origin, "github.com/" + v2Repo, v2Repo:
+		return m, ok
+	default:
+		return nil, false
+	}
+}
+
+func (p reviewedV2) matchesManifest(before, after []byte) bool {
+	v := p.Expected
+	if !bytes.Equal(before, p.BaseManifest) || !bytes.Equal(after, p.ApprovedManifest) ||
+		len(v.Selected) != 6 || digest(after) != v.ManifestDigest {
+		return false
+	}
+	old, ok := manifestV2(before)
+	if !ok || old["version"] != v.OldVersion {
+		return false
+	}
+	m, ok := manifestV2(after)
+	if !ok || m["version"] != v.NewVersion || m["source"] != old["source"] {
+		return false
+	}
+	pretty, err := json.MarshalIndent(m, "", "  ")
+	rows, ok := m["downloads"].([]any)
+	if err != nil || !bytes.Equal(append(pretty, '\n'), after) || !ok || len(rows) != 6 {
+		return false
+	}
+	for i, row := range rows {
+		d, ok := row.(map[string]any)
+		a := v.Selected[i]
+		if !ok || len(d) != 4 || d["os"] != a.OS || d["arch"] != a.Arch ||
+			d["url"] != v2Origin+"/releases/download/"+v.Tag+"/"+a.Name ||
+			d["sha256"] != strings.TrimPrefix(a.ArchiveDigest, "sha256:") {
+			return false
+		}
+	}
+	return true
 }

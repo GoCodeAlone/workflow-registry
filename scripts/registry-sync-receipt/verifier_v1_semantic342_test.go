@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"path/filepath"
 	"reflect"
@@ -433,4 +434,180 @@ func TestReviewedV1Fixture342SemanticRebind(t *testing.T) {
 		}
 		reviewed342Unchanged(t, b)
 	})
+}
+
+func TestReviewedV2Semantic342(t *testing.T) {
+	for _, variant := range []string{"manifest-only", "manifest-and-readme", "no-change"} {
+		t.Run(variant, func(t *testing.T) {
+			f := newTrial342V2(t, variant)
+			plan := semantic342Plan(t, f.base)
+			e, m := semantic342Payload(t, f.base, 0)
+			got, err := verifyReviewedInertV2Semantic(plan, f.review, e, m)
+			must(t, err)
+			if got.Status != plan.Receipt.Status || got.OperationTree != plan.Operation.ResultTree || got.ResultTree != plan.Receipt.ResultTree || !reflect.DeepEqual(got.Files, plan.After) {
+				t.Fatal("wrong detached candidate")
+			}
+			if _, err := verifyReviewedInertV1Semantic(plan, e, m); err == nil {
+				t.Fatal("v1 reader accepted v2")
+			}
+			if len(got.Files) != 0 {
+				m["manifest.json"][0] ^= 1
+				if !reflect.DeepEqual(got.Files, plan.After) {
+					t.Fatal("candidate aliases manifest input")
+				}
+			}
+			reviewed342Unchanged(t, f.base)
+		})
+	}
+}
+
+func TestReviewedV2SemanticRebind342(t *testing.T) {
+	f := newTrial342V2(t, "no-change")
+	other := newTrial342V2(t, "rebound")
+	if other.review.BaseTree == f.review.BaseTree || other.review.BaseBlob == f.review.BaseBlob {
+		t.Fatal("expected independent changed base")
+	}
+	for _, name := range []string{"wrong-generator", "unsigned-source", "base-blob", "base-bytes", "missing-tree", "base-path", "base-mode", "rebound-root", "rebound-descendants", "member-pin", "approved-only", "unapproved-operation", "whitespace", "foreign-manifest"} {
+		t.Run(name, func(t *testing.T) {
+			b, review := f.base, f.review
+			if name == "rebound-root" {
+				// All pins except the original independent root follow the
+				// substitute base, including the transport observations.
+				b, review = other.base, other.review
+				review.BaseTree = f.review.BaseTree
+			}
+			p := semantic342Plan(t, b)
+			m := map[string][]byte{"operation.json": slices.Clone(b.OperationBytes), "receipt.json": slices.Clone(b.ReceiptBytes)}
+			switch name {
+			case "wrong-generator":
+				p.Receipt.Generator = "v9.9.8"
+				semantic342Receipt(t, m, func(r *receipt) { r.Generator = p.Receipt.Generator })
+			case "unsigned-source":
+				review.Verified = false
+			case "base-blob":
+				review.BaseBlob = other.review.BaseBlob
+			case "base-bytes":
+				review.BaseManifest = other.review.BaseManifest
+			case "rebound-descendants":
+				// Hold the original envelope, root, receipt and both empty
+				// diffs. Substitute the child trees, manifest, postimage
+				// digest and approved bytes as a coherent set below it.
+				review.Trees[1], review.Trees[2] = other.review.Trees[1], other.review.Trees[2]
+				review.BaseBlob, review.BaseManifest = other.review.BaseBlob, other.review.BaseManifest
+				review.Expected.ManifestDigest = other.review.Expected.ManifestDigest
+				review.ApprovedManifest = other.review.ApprovedManifest
+				p.ApprovedManifest = slices.Clone(review.ApprovedManifest)
+				m["operation.json"] = wire342V2(t, review.Expected)
+			case "missing-tree":
+				review.Trees[1] = nil
+			case "base-path":
+				review.Trees[2] = semantic342Raw(t, review.Trees[2], "manifest.json", "manifest.bak")
+			case "base-mode":
+				review.Trees[2] = semantic342Raw(t, review.Trees[2], "100644", "100755")
+			case "member-pin":
+				review.Expected.Selected = slices.Clone(review.Expected.Selected)
+				review.Expected.Selected[5].ManifestDigest = digest([]byte("unapproved"))
+			case "approved-only":
+				p.ApprovedManifest = other.review.ApprovedManifest
+			case "unapproved-operation":
+				var v operationV2
+				must(t, json.Unmarshal(m["operation.json"], &v))
+				v.Selected[2].ManifestDigest = digest([]byte("substituted"))
+				m["operation.json"] = wire342V2(t, v)
+			case "whitespace":
+				m["operation.json"] = append(m["operation.json"], '\n')
+			case "foreign-manifest":
+				m["manifest.json"] = slices.Clone(other.review.BaseManifest)
+			}
+			semantic342Rebind(t, &p, m, true)
+			e, members := semantic342ReboundPayload(t, b, 0, m)
+			got, err := verifyReviewedInertV2Semantic(p, review, e, members)
+			if err == nil || !reflect.DeepEqual(got, inertV1SemanticCandidate{}) {
+				t.Fatal("accepted rebound evidence")
+			}
+		})
+	}
+}
+
+func TestReviewedV2Manifest342(t *testing.T) {
+	f := newTrial342V2(t, "manifest-only")
+	for _, name := range []string{"control", "digest", "private", "case", "repository", "conflict", "raw-source", "number", "extra", "sibling", "wrong-sha", "reordered", "missing-lf"} {
+		t.Run(name, func(t *testing.T) {
+			review := f.review
+			before, after := review.BaseManifest, review.ApprovedManifest
+			switch name {
+			case "private":
+				after = semantic342Raw(t, after, `"private": false`, `"private": true`)
+			case "case":
+				after = semantic342Raw(t, after, `"private"`, `"Private"`)
+			case "repository":
+				after = semantic342Raw(t, after, `"repository": "https://`, `"repository": "http://`)
+			case "conflict":
+				after = semantic342Raw(t, after, `"source": "github.com/GoCodeAlone/`, `"source": "github.com/other/`)
+			case "raw-source":
+				after = semantic342Raw(t, after, `"source": "github.com/`, `"source": "https://github.com/`)
+			case "number":
+				after = semantic342Raw(t, after, "9007199254740993", "9007199254740992")
+			case "extra":
+				after = semantic342Raw(t, after, `"opaque_counter":`, "\"opaque_alias\": 1,\n  \"opaque_counter\":")
+			case "sibling":
+				after = semantic342Raw(t, after, "/workflow-plugin-github-linux-arm64.tar.gz", "/github-linux-arm64.tar.gz")
+			case "wrong-sha":
+				after = semantic342Raw(t, after, review.Expected.Checksums[6].SHA256, strings.Repeat("1", 64))
+			case "reordered":
+				var doc map[string]any
+				d := json.NewDecoder(bytes.NewReader(after))
+				d.UseNumber()
+				must(t, d.Decode(&doc))
+				rows := doc["downloads"].([]any)
+				rows[0], rows[1] = rows[1], rows[0]
+				raw, err := json.MarshalIndent(doc, "", "  ")
+				must(t, err)
+				after = append(raw, '\n')
+			case "missing-lf":
+				after = after[:len(after)-1]
+			}
+			if name == "digest" {
+				review.Expected.ManifestDigest = digest(nil)
+			} else {
+				review.Expected.ManifestDigest = digest(after)
+			}
+			if name != "number" && name != "extra" {
+				review.ApprovedManifest = after
+			}
+			if review.matchesManifest(before, after) != (name == "control") {
+				t.Fatal("unexpected postimage decision")
+			}
+		})
+	}
+}
+
+func TestReviewedV2BaseEntry342(t *testing.T) {
+	base := newTrial342V2(t, "no-change").review
+	for _, name := range []string{"control", "wrong-path", "wrong-mode"} {
+		t.Run(name, func(t *testing.T) {
+			review := base
+			switch name {
+			case "wrong-path":
+				review.Trees[2] = semantic342Raw(t, base.Trees[2], "manifest.json", "manifest.bak")
+			case "wrong-mode":
+				review.Trees[2] = semantic342Raw(t, base.Trees[2], "100644", "100755")
+			}
+			// Rebind every ancestor to the edited child, keeping the blob
+			// and bytes fixed. Only the entry name or mode should refuse.
+			treeID := func(raw []byte) string {
+				id, err := hex.DecodeString(inertGitObject("tree", raw))
+				must(t, err)
+				return string(id)
+			}
+			for i := 1; i >= 0; i-- {
+				review.Trees[i] = semantic342Raw(t, base.Trees[i], treeID(base.Trees[i+1]), treeID(review.Trees[i+1]))
+			}
+			review.BaseTree = inertGitObject("tree", review.Trees[0])
+			want := name == "control"
+			if (review.BaseTree == base.BaseTree) != want || review.matchesBase(review.BaseTree) != want {
+				t.Fatal("unexpected rebound base entry decision")
+			}
+		})
+	}
 }
