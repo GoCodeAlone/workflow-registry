@@ -78,11 +78,50 @@ func strictSemanticRecord(raw []byte, out any, operation bool) bool {
 	return e == nil && reflect.DeepEqual(val, shape)
 }
 func inertGitBlob(data []byte) string {
+	return inertGitObject("blob", data)
+}
+
+func inertGitObject(kind string, data []byte) string {
 	h := sha1.New()
-	fmt.Fprintf(h, "blob %d\x00", len(data))
+	fmt.Fprintf(h, "%s %d\x00", kind, len(data))
 	_, _ = h.Write(data)
 	return hex.EncodeToString(h.Sum(nil))
 }
+
+// Follow only the three fixed entries from a separately reviewed root.
+// The raw tree observations are outside the candidate ZIP. Git SHA-1 is
+// used for object identity alongside the reviewed exact bytes.
+func (p reviewedV2) matchesBase(tree string) bool {
+	if tree != p.BaseTree || len(p.BaseManifest) == 0 || len(p.BaseManifest) > limit {
+		return false
+	}
+	want := tree
+	for i, key := range []string{"40000 plugins", "40000 github", "100644 manifest.json"} {
+		raw := p.Trees[i]
+		if len(raw) == 0 || len(raw) > limit || inertGitObject("tree", raw) != want {
+			return false
+		}
+		want = ""
+		for len(raw) != 0 {
+			entry, rest, ok := bytes.Cut(raw, []byte{0})
+			if !ok || len(rest) < sha1.Size {
+				return false
+			}
+			if string(entry) == key {
+				if want != "" {
+					return false
+				}
+				want = hex.EncodeToString(rest[:sha1.Size])
+			}
+			raw = rest[sha1.Size:]
+		}
+		if want == "" {
+			return false
+		}
+	}
+	return want == p.BaseBlob && want == inertGitBlob(p.BaseManifest)
+}
+
 func inertReceiptIdentity(r receipt) receipt {
 	// File and tree checks deliberately have their own refusal families.
 	r.Files = nil
@@ -99,6 +138,16 @@ func inertOperationIdentity(o operation) operation {
 	return o
 }
 func verifyReviewedInertV1Semantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeReceipt, members map[string][]byte) (inertV1SemanticCandidate, error) {
+	return verifyInertSemantic(plan, envelope, members, nil)
+}
+
+// Keep the existing custody.v1 envelope, ZIP and common file/tree pins.
+// Only a separate trusted review selects operation.v2, never the payload.
+func verifyReviewedInertV2Semantic(plan inertV1SemanticPlan, review reviewedV2, envelope inertV1EnvelopeReceipt, members map[string][]byte) (inertV1SemanticCandidate, error) {
+	return verifyInertSemantic(plan, envelope, members, &review)
+}
+
+func verifyInertSemantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeReceipt, members map[string][]byte, review *reviewedV2) (inertV1SemanticCandidate, error) {
 	var zero inertV1SemanticCandidate
 	// A2b's detached bytes are the only external input. Check bounds again
 	// before hashing or decoding; the caller keeps inputs stable for this call.
@@ -116,11 +165,24 @@ func verifyReviewedInertV1Semantic(plan inertV1SemanticPlan, envelope inertV1Env
 	if !strictSemanticRecord(members["receipt.json"], &r, false) || r.Schema != "registry-sync-custody.v1" || r.Files == nil || len(r.Files) > 2 {
 		return zero, receiptSchema
 	}
-	if digest(members["receipt.json"]) != plan.ReceiptSHA || r.Repository != repoName || r.RepoID != repoID || r.OwnerID != ownerID || r.Workflow != repoName+"/"+workflowPath+"@refs/heads/main" || r.Event != "workflow_dispatch" || r.Ref != "refs/heads/main" || !decimalRE.MatchString(r.RunID) || !decimalRE.MatchString(r.Attempt) || r.RunID != envelope.RunID || r.Attempt != envelope.Attempt || !oidRE.MatchString(r.WorkflowBlob) || r.WorkflowBlob != envelope.WorkflowBlob || !oidRE.MatchString(r.Base) || r.Base != envelope.BaseCommit || !oidRE.MatchString(r.BaseTree) || r.BaseTree != envelope.BaseTree || r.Generator != generatorVersion || r.GeneratorSHA != "sha256:"+generatorSHA || !pluginRE.MatchString(r.Plugin) || r.Plugin == "." || r.Plugin == ".." || !versionRE.MatchString(r.Target) || (r.Status != "inert-proposal" && r.Status != "inert-no-change") || !shaRE.MatchString(r.OperationSHA) || r.OperationSHA != digest(members["operation.json"]) || !reflect.DeepEqual(inertReceiptIdentity(r), inertReceiptIdentity(plan.Receipt)) {
+	version, binaryDigest := generatorVersion, "sha256:"+generatorSHA
+	if review != nil {
+		version, binaryDigest = review.Generator, review.GeneratorSHA
+	}
+	if digest(members["receipt.json"]) != plan.ReceiptSHA || r.Repository != repoName || r.RepoID != repoID || r.OwnerID != ownerID || r.Workflow != repoName+"/"+workflowPath+"@refs/heads/main" || r.Event != "workflow_dispatch" || r.Ref != "refs/heads/main" || !decimalRE.MatchString(r.RunID) || !decimalRE.MatchString(r.Attempt) || r.RunID != envelope.RunID || r.Attempt != envelope.Attempt || !oidRE.MatchString(r.WorkflowBlob) || r.WorkflowBlob != envelope.WorkflowBlob || !oidRE.MatchString(r.Base) || r.Base != envelope.BaseCommit || !oidRE.MatchString(r.BaseTree) || r.BaseTree != envelope.BaseTree || r.Generator != version || r.GeneratorSHA != binaryDigest || !pluginRE.MatchString(r.Plugin) || r.Plugin == "." || r.Plugin == ".." || !versionRE.MatchString(r.Target) || (r.Status != "inert-proposal" && r.Status != "inert-no-change") || !shaRE.MatchString(r.OperationSHA) || r.OperationSHA != digest(members["operation.json"]) || !reflect.DeepEqual(inertReceiptIdentity(r), inertReceiptIdentity(plan.Receipt)) {
 		return zero, receiptBinding
 	}
 	var o operation
-	if !strictSemanticRecord(members["operation.json"], &o, true) || o.Schema != "registry-sync-operation.v1" || o.TagObjects == nil || o.Assets == nil || o.Checksums == nil || o.ChangedPaths == nil {
+	if review != nil {
+		var err error
+		o, err = decodeReviewedV2(members["operation.json"], *review)
+		if err != nil {
+			return zero, operationSchema
+		}
+		if !review.matchesBase(envelope.BaseTree) {
+			return zero, treeCustody
+		}
+	} else if !strictSemanticRecord(members["operation.json"], &o, true) || o.Schema != "registry-sync-operation.v1" || o.TagObjects == nil || o.Assets == nil || o.Checksums == nil || o.ChangedPaths == nil {
 		return zero, operationSchema
 	}
 	manifest := "plugins/" + r.Plugin + "/manifest.json"
@@ -167,6 +229,16 @@ func verifyReviewedInertV1Semantic(plan inertV1SemanticPlan, envelope inertV1Env
 	newRaw := plan.ApprovedManifest
 	if haveManifest {
 		newRaw = members["manifest.json"]
+	}
+	if review != nil {
+		if !haveManifest {
+			newRaw = review.BaseManifest
+		} else if !bytes.Equal(plan.Before[v2Manifest], review.BaseManifest) {
+			return zero, fileCustody
+		}
+		if !bytes.Equal(plan.ApprovedManifest, review.ApprovedManifest) || !review.matchesManifest(review.BaseManifest, newRaw) {
+			return zero, manifestSemantics
+		}
 	}
 	actual, e := semanticJSON(newRaw, false)
 	if e != nil || !reflect.DeepEqual(actual, approved) {
