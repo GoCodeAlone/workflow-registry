@@ -574,12 +574,18 @@ func createWithReview(in input, review *reviewedV2) (receipt, error) {
 	return r, nil
 }
 func main() {
-	if len(os.Args) != 6 {
-		fmt.Fprintln(os.Stderr, "usage: registry-sync-receipt <checkout> <operation.json> <fresh-output> <plugin> <target-version>")
+	if len(os.Args) != 6 && len(os.Args) != 7 {
+		fmt.Fprintln(os.Stderr, "usage: registry-sync-receipt <checkout> <operation.json> <fresh-output> <plugin> <target-version> [independent-reviewed-v2-pins.json]")
 		os.Exit(2)
 	}
 	in := input{os.Args[1], os.Args[2], os.Args[3], os.Args[4], os.Args[5], os.Getenv("GITHUB_SHA"), os.Getenv("GITHUB_RUN_ID"), os.Getenv("GITHUB_RUN_ATTEMPT"), os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_REPOSITORY_ID"), os.Getenv("GITHUB_REPOSITORY_OWNER_ID"), os.Getenv("GITHUB_REF"), os.Getenv("GITHUB_EVENT_NAME"), os.Getenv("GITHUB_WORKFLOW_REF")}
-	if _, e := create(in); e != nil {
+	var e error
+	if len(os.Args) == 7 {
+		_, e = createFromReviewedV2Pins(in, os.Args[6])
+	} else {
+		_, e = create(in)
+	}
+	if e != nil {
 		fmt.Fprintln(os.Stderr, "registry custody: "+e.Error())
 		os.Exit(1)
 	}
@@ -616,17 +622,43 @@ const (
 // Trusted inputs supplied independently of the candidate. The reviewer
 // pins a qualified generator, signed peeled commit observation, complete
 // release and selected evidence, and actual base and approved bytes. The
-// report itself does not attest a signature. No CLI supplies these pins.
+// report itself does not attest a signature. Production requires explicit
+// independent reviewed pins; the unreviewed candidate never supplies them.
 type reviewedV2 struct {
-	Generator, GeneratorSHA string
-	SourceSHA               string
-	Verified                bool
-	Reason                  string
-	Expected                operationV2
-	BaseTree, BaseBlob      string
-	Trees                   [3][]byte // raw root, plugins and plugins/github
-	BaseManifest            []byte
-	ApprovedManifest        []byte
+	Generator        string      `json:"generator"`
+	GeneratorSHA     string      `json:"generator_sha256"`
+	SourceSHA        string      `json:"source_sha"`
+	Verified         bool        `json:"verified"`
+	Reason           string      `json:"reason"`
+	Expected         operationV2 `json:"expected"`
+	BaseTree         string      `json:"base_tree"`
+	BaseBlob         string      `json:"base_blob"`
+	Trees            [3][]byte   `json:"trees"` // raw root, plugins and plugins/github
+	BaseManifest     []byte      `json:"base_manifest"`
+	ApprovedManifest []byte      `json:"approved_manifest"`
+}
+
+const templateGeneratorVersion = "v0.100.0"
+const templateGeneratorSHA = "sha256:4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4"
+
+type reviewedV2Pins struct {
+	Schema     string     `json:"schema"`
+	BaseCommit string     `json:"base_commit"`
+	Review     reviewedV2 `json:"review"`
+}
+
+// Only the independently reviewed workflow input may supply authority.
+// Neither the operation report nor candidate archive is a pin source.
+func createFromReviewedV2Pins(in input, path string) (receipt, error) {
+	var p reviewedV2Pins
+	raw, err := readBounded(path)
+	if err != nil || !strictSemanticRecord(raw, &p, true) ||
+		p.Schema != "registry-sync-reviewed-v2-pins.v1" || p.BaseCommit != in.base ||
+		in.plugin != "github" || p.Review.Generator != templateGeneratorVersion ||
+		p.Review.GeneratorSHA != templateGeneratorSHA || p.Review.Expected.Tag != in.target {
+		return receipt{}, errors.New("invalid independent reviewed v2 pins")
+	}
+	return createReviewedV2(in, p.Review)
 }
 
 func decodeReviewedV2(raw []byte, review reviewedV2) (operation, error) {
@@ -648,7 +680,7 @@ func decodeReviewedV2(raw []byte, review reviewedV2) (operation, error) {
 	if !versionRE.MatchString(review.Generator) || review.Generator == generatorVersion ||
 		!shaRE.MatchString(review.GeneratorSHA) || review.GeneratorSHA == "sha256:"+generatorSHA ||
 		!review.Verified || review.Reason != "valid" || review.SourceSHA != v.SourceSHA ||
-		v.Plugin != "github" || v.Repository != v2Repo || v.Source != v2Origin || v.Tag != "v1.2.0" ||
+		v.Plugin != "github" || v.Repository != v2Repo || v.Source != v2Origin || !versionRE.MatchString(v.Tag) || v.Tag == "v0.0.0" ||
 		v.Artifact != "workflow-plugin-github" || v.MetadataFile != "plugin.json" ||
 		v.BaseTree != review.BaseTree || !shaRE.MatchString(v.ManifestDigest) || !v.validSelection() {
 		return operation{}, invalid
