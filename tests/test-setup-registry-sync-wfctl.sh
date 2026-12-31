@@ -13,9 +13,9 @@ cat > "$root/bin/curl" <<'MOCK'
 set -euo pipefail
 [[ "$#" == 8 && "$1" == -fsSL && "$2" == --retry && "$3" == 5 && "$4" == --retry-delay && "$5" == 2 && "$6" == -o ]]
 case "$8" in
-  https://github.com/GoCodeAlone/workflow/releases/download/v0.95.1/wfctl-linux-amd64)
+  https://github.com/GoCodeAlone/workflow/releases/download/"$EXPECTED_VERSION"/wfctl-linux-amd64)
     cp "$FIXTURES/wfctl" "$7" ;;
-  https://github.com/GoCodeAlone/workflow/releases/download/v0.95.1/checksums.txt)
+  https://github.com/GoCodeAlone/workflow/releases/download/"$EXPECTED_VERSION"/checksums.txt)
     cp "$FIXTURES/checksums.txt" "$7" ;;
   *) exit 97 ;;
 esac
@@ -25,8 +25,13 @@ cat > "$root/bin/sha256sum" <<'MOCK'
 set -euo pipefail
 [[ "$*" == '-c -' ]]
 if [[ "$TEST_MODE" == checksum_bad ]]; then exec "$REAL_SHA256SUM" "$@"; fi
-asset='0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c  wfctl-linux-amd64'
-checksum='c7ab2d12861411ec7add51675dd6da8ae2e8c8b4c57d21c38ade65d5bb518dce  checksums.txt'
+if [[ "$EXPECTED_VERSION" == v0.100.0 ]]; then
+  asset='4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4  wfctl-linux-amd64'
+  checksum='6906fb7a0455a908f12cb5aa813ecd2dab39544f02120b9164282a55fccfeb77  checksums.txt'
+else
+  asset='0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c  wfctl-linux-amd64'
+  checksum='c7ab2d12861411ec7add51675dd6da8ae2e8c8b4c57d21c38ade65d5bb518dce  checksums.txt'
+fi
 lines=$(cat)
 if [[ "$lines" == "$checksum"$'\n'"$asset" ]]; then
   printf '%s\n' manifest_and_asset >> "$CALLS"
@@ -42,17 +47,17 @@ set -euo pipefail
 [[ "$*" == version ]]
 printf '%s\n' "version:${WFCTL_NO_UPDATE_CHECK:-unset}" >> "$CALLS"
 case "$TEST_MODE" in
-  stderr) printf '%s\n' v0.95.1 >&2 ;;
-  stdout) printf '%s\n' v0.95.1 ;;
+  stderr) printf '%s\n' "$EXPECTED_VERSION" >&2 ;;
+  stdout) printf '%s\n' "$EXPECTED_VERSION" ;;
   update_notice)
     if [[ "${WFCTL_NO_UPDATE_CHECK:-}" != 1 ]]; then printf '%s\n' 'update notice' >&2; fi
-    printf '%s\n' v0.95.1 >&2 ;;
+    printf '%s\n' "$EXPECTED_VERSION" >&2 ;;
   wrong) printf '%s\n' v0.94.0 >&2 ;;
-  substring) printf '%s\n' v0.95.10 ;;
-  contaminated) printf '%s\n' v0.95.1 'UNTRUSTED_VERSION_OUTPUT_CANARY' ;;
-  mixed) printf '%s\n' v0.95.1; printf '%s\n' 'UNTRUSTED_VERSION_OUTPUT_CANARY' >&2 ;;
+  substring) printf '%s\n' "$EXPECTED_VERSION"0 ;;
+  contaminated) printf '%s\n' "$EXPECTED_VERSION" 'UNTRUSTED_VERSION_OUTPUT_CANARY' ;;
+  mixed) printf '%s\n' "$EXPECTED_VERSION"; printf '%s\n' 'UNTRUSTED_VERSION_OUTPUT_CANARY' >&2 ;;
   no_output) : ;;
-  command_failure) printf '%s\n' v0.95.1; exit 7 ;;
+  command_failure) printf '%s\n' "$EXPECTED_VERSION"; exit 7 ;;
   checksum_bad) exit 97 ;;
   *) exit 97 ;;
 esac
@@ -62,11 +67,18 @@ chmod +x "$root/bin/"* "$root/wfctl"
 real_sha256sum=$(command -v sha256sum)
 failures=0
 check() {
-  local mode="$1" expected="$2" rc=0 run="$root/$1"
+  local mode="$1" expected="$2" rc=0 route="${3:-off}" run="$root/$1-${3:-off}" version=v0.95.1
+  local asset=0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c
+  if [[ "$route" != off ]]; then
+    version=v0.100.0
+    asset=4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4
+  fi
+  printf '%s  wfctl-linux-amd64\n' "$asset" > "$root/checksums.txt"
   mkdir -p "$run"
   : > "$run/path"; : > "$run/calls"
   env -i PATH="$root/bin:$PATH" HOME="$root" RUNNER_TEMP="$run" GITHUB_PATH="$run/path" \
     FIXTURES="$root" CALLS="$run/calls" TEST_MODE="$mode" REAL_SHA256SUM="$real_sha256sum" \
+    EXPECTED_VERSION="$version" REGISTRY_TEMPLATE_V2_MODE="$route" \
     bash "$script" > "$run/output" 2>&1 || rc=$?
   local calls
   calls=$(cat "$run/calls")
@@ -78,7 +90,7 @@ check() {
     [[ "$rc" != 0 && ! -s "$run/path" && "$calls" == $'manifest_and_asset\nrelease_asset\nversion:1' ]] || { echo "FAIL $mode (rc=$rc)"; failures=$((failures+1)); return; }
   fi
   if grep -Fq UNTRUSTED_VERSION_OUTPUT_CANARY "$run/output"; then echo "FAIL $mode (raw child output)"; failures=$((failures+1)); return; fi
-  echo "PASS $mode"
+  echo "PASS $mode ($route)"
 }
 check stderr pass
 check stdout pass
@@ -90,4 +102,8 @@ check mixed fail
 check no_output fail
 check command_failure fail
 check checksum_bad fail
+check stderr pass candidate
+check stdout pass reviewed
+check wrong fail reviewed
+check checksum_bad fail candidate
 ((failures == 0))

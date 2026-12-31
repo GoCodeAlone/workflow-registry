@@ -224,15 +224,15 @@ func wire342V2(t *testing.T, o operationV2) []byte {
 	return bytes.ReplaceAll(reviewed342JSON(t, fields), []byte(`\u0026`), []byte("&"))
 }
 
-func release342V2(t *testing.T) (operationV2, []byte) {
+func release342V2(t *testing.T, tag string) (operationV2, []byte) {
 	t.Helper()
 	const repo = "GoCodeAlone/workflow-plugin-github"
 	const origin = "https://github.com/" + repo
-	const tag = "v1.2.0"
-	const prefix = origin + "/releases/download/" + tag + "/"
+	prefix := origin + "/releases/download/" + tag + "/"
+	version := strings.TrimPrefix(tag, "v")
 	v := operationV2{Artifact: "workflow-plugin-github", MetadataFile: "plugin.json"}
 	v.Schema, v.Plugin, v.Repository, v.Source = "registry-sync-operation.v2", "github", repo, origin
-	v.OldVersion, v.NewVersion, v.Tag = "1.1.4", "1.2.0", tag
+	v.OldVersion, v.NewVersion, v.Tag = "1.1.4", version, tag
 	v.Release.ID, v.Release.TagName, v.Release.TargetCommitish, v.Release.Immutable = "101", tag, "main&fixture", true
 	v.SourceSHA = strings.Repeat("a", 40)
 	v.TagObjects = []tagObject{{"tag", strings.Repeat("b", 40)}, {"commit", v.SourceSHA}}
@@ -259,7 +259,7 @@ func release342V2(t *testing.T) (operationV2, []byte) {
 	v.ChecksumsDigest = digest([]byte(sums.String()))
 	v.Assets = append([]asset{{"199", "checksums.txt", strconv.Itoa(sums.Len()), prefix + "checksums.txt", v.ChecksumsDigest}}, v.Assets...)
 	m := map[string]any{
-		"name": "github", "version": "1.2.0", "type": "external", "private": false,
+		"name": "github", "version": version, "type": "external", "private": false,
 		"repository": origin, "source": "github.com/" + repo, "downloads": downloads,
 		"opaque_counter": json.Number("9007199254740993"),
 	}
@@ -277,12 +277,16 @@ func newTrial342V2(t *testing.T, variant string) trial342V2 {
 	root := filepath.Join(dir, "repo")
 	must(t, os.MkdirAll(filepath.Join(root, "plugins/github"), 0700))
 	must(t, os.MkdirAll(filepath.Join(root, ".github/workflows"), 0700))
-	v, after := release342V2(t)
+	tag := "v1.2.0"
+	if variant == "next-target" {
+		tag = "v2.3.4"
+	}
+	v, after := release342V2(t, tag)
 	if variant == "rebound" {
 		after = semantic342Raw(t, after, "9007199254740993", "9007199254740994")
 		v.ManifestDigest = digest(after)
 	}
-	before := bytes.ReplaceAll(after, []byte("1.2.0"), []byte("1.1.4"))
+	before := bytes.ReplaceAll(after, []byte(v.NewVersion), []byte("1.1.4"))
 	v.ChangedPaths = []string{path}
 	if variant == "no-change" || variant == "rebound" {
 		v.OldVersion = v.NewVersion
@@ -531,6 +535,64 @@ func TestReviewedV2Wire342(t *testing.T) {
 			_, err := decodeReviewedV2(raw, review)
 			if (err == nil) != pass {
 				t.Fatalf("accepted=%v, want %v", err == nil, pass)
+			}
+		})
+	}
+}
+
+func TestReviewedV2ExplicitProductionPins(t *testing.T) {
+	for _, name := range []string{"current-target", "next-target", "missing", "duplicate", "unknown", "wrong-generator", "wrong-binary", "wrong-base", "wrong-target", "wrong-source", "wrong-release", "other-plugin", "unsigned"} {
+		t.Run(name, func(t *testing.T) {
+			variant := "manifest-only"
+			if name == "next-target" {
+				variant = name
+			}
+			f := newTrial342V2(t, variant)
+			p := reviewedV2Pins{Schema: "registry-sync-reviewed-v2-pins.v1", BaseCommit: f.in.base, Review: f.review}
+			p.Review.Generator, p.Review.GeneratorSHA = templateGeneratorVersion, templateGeneratorSHA
+			switch name {
+			case "wrong-generator":
+				p.Review.Generator = "v0.100.1"
+			case "wrong-binary":
+				p.Review.GeneratorSHA = digest([]byte("wrong"))
+			case "wrong-base":
+				p.BaseCommit = strings.Repeat("c", 40)
+			case "wrong-target":
+				p.Review.Expected.Tag = "v1.2.1"
+			case "wrong-source":
+				p.Review.SourceSHA = strings.Repeat("c", 40)
+			case "wrong-release":
+				p.Review.Expected.Release.ID = "102"
+			case "other-plugin":
+				f.in.plugin = "other"
+			case "unsigned":
+				p.Review.Verified = false
+			}
+			raw, err := json.Marshal(p)
+			must(t, err)
+			path := filepath.Join(t.TempDir(), "pins.json")
+			switch name {
+			case "duplicate":
+				raw = append([]byte(`{"schema":"registry-sync-reviewed-v2-pins.v1",`), raw[1:]...)
+			case "unknown":
+				raw = append([]byte(`{"unknown":true,`), raw[1:]...)
+			}
+			if name != "missing" {
+				put(t, path, raw)
+			}
+			r, err := createFromReviewedV2Pins(f.in, path)
+			if name == "current-target" || name == "next-target" {
+				must(t, err)
+				if r.Generator != templateGeneratorVersion || r.GeneratorSHA != templateGeneratorSHA || r.Target != f.in.target {
+					t.Fatal("wrong production generator or target binding")
+				}
+			} else {
+				if err == nil || !reflect.DeepEqual(r, receipt{}) {
+					t.Fatal("unapproved pins produced custody")
+				}
+				if _, err := os.Stat(f.in.out); !os.IsNotExist(err) {
+					t.Fatal("unexpected receipt output")
+				}
 			}
 		})
 	}

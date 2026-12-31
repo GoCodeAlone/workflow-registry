@@ -72,3 +72,90 @@ chmod +x "$scratch/bin/"* "$scratch/run/registry-sync-schema-validator/node_modu
 )
 [[ "$(cat "$scratch/run/pure-go-reached")" == PASS ]]
 echo 'PASS: exact preparation read token allowed only for public discovery and released wfctl generation; local validation and pure-Go boundary credential-free'
+
+# Explicit public template mode is only the separately registered GitHub
+# capability. All candidate outputs remain unreviewed and credential-free.
+mkdir -p "$scratch/template-base/plugins/github" "$scratch/template-base/scripts"
+cp scripts/prepare-registry-sync-receipt.sh "$scratch/template-base/scripts/"
+cp "$scratch/repo/scripts/"{validate-manifests,categorize-manifests,validate-templates}.sh "$scratch/template-base/scripts/"
+printf '%s\n' '{"name":"github","type":"external","version":"1.0.0","repository":"https://github.com/GoCodeAlone/workflow-plugin-github"}' > "$scratch/template-base/plugins/github/manifest.json"
+printf 'fixture\n' > "$scratch/template-base/README.md"
+cat > "$scratch/template-base/scripts/build-index.sh" <<'MOCK'
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" ]]
+mkdir -p "$REPO_ROOT/v1/plugins/github"
+cp "$REPO_ROOT/plugins/github/manifest.json" "$REPO_ROOT/v1/plugins/github/manifest.json"
+printf '[{"name":"github","version":"2.3.4"}]\n' > "$REPO_ROOT/v1/index.json"
+MOCK
+cat > "$scratch/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$GH_TOKEN" == mock-read ]]
+case "$*" in
+  'api repos/GoCodeAlone/workflow-plugin-github --jq .visibility') echo public ;;
+  'api repos/GoCodeAlone/workflow-plugin-github/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    verified=true; [[ "${FAIL_SIGNATURE:-}" != 1 ]] || verified=false
+    printf '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","verification":{"verified":%s,"reason":"valid"}}\n' "$verified" ;;
+  *) exit 97 ;;
+esac
+MOCK
+cat > "$scratch/bin/wfctl" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" && -z "${REVIEWED_V2_PINS+x}" ]]
+if [[ "$*" == 'plugin registry-sync --template-source-v2 --plugin github --target-version v2.3.4 --fix --report '* ]]; then
+  printf '{"schema":"registry-sync-operation.v2","plugin":"github","tag":"v2.3.4","source_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release":{"immutable":true}}' > "$RUNNER_TEMP/registry-sync-operation.json"
+  printf '%s\n' '{"name":"github","type":"external","version":"2.3.4","repository":"https://github.com/GoCodeAlone/workflow-plugin-github"}' > plugins/github/manifest.json
+  if [[ "${EXTRA_DIFF:-}" == 1 ]]; then printf 'unreviewed\n' > unrelated.txt; fi
+fi
+MOCK
+cat > "$scratch/bin/go" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" && -z "${REVIEWED_V2_PINS+x}" && -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" && -z "${NPM_TOKEN+x}" ]]
+[[ "$#" == 8 && "$8" == "$TMPDIR/registry-sync-reviewed-v2-pins.json" && "$(cat "$8")" == '{"review":"independent fixture"}' ]]
+printf '%s\n' PASS > "$TMPDIR/pure-go-reached"
+MOCK
+chmod +x "$scratch/bin/"*
+(
+  cd "$scratch/template-base"
+  git init -q; git add .; git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
+)
+check_template() {
+  local name="$1" mode="$2" pins="$3" plugin="$4" expected="$5" signature="${6:-0}" extra="${7:-0}" rc=0
+  local run="$scratch/template-$name-run" repo="$scratch/template-$name-repo"
+  cp -R "$scratch/template-base" "$repo"
+  mkdir -p "$run/registry-sync-schema-validator/node_modules/.bin"
+  cp "$scratch/run/registry-sync-schema-validator/node_modules/.bin/ajv" "$run/registry-sync-schema-validator/node_modules/.bin/ajv"
+  (
+    cd "$repo"
+    env -i PATH="$scratch/bin:$PATH" HOME="$scratch" RUNNER_TEMP="$run" \
+      AJV="$run/registry-sync-schema-validator/node_modules/.bin/ajv" PLUGIN="$plugin" TARGET_VERSION=v2.3.4 \
+      REGISTRY_TEMPLATE_V2_MODE="$mode" REVIEWED_V2_PINS="$pins" FAIL_SIGNATURE="$signature" EXTRA_DIFF="$extra" \
+      GITHUB_EVENT_NAME=workflow_dispatch GH_TOKEN=mock-read GITHUB_TOKEN=mock-read \
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN=mock-runtime NPM_TOKEN=mock-npm \
+      GITHUB_REPOSITORY=GoCodeAlone/workflow-registry GITHUB_REPOSITORY_ID=1163950497 GITHUB_REPOSITORY_OWNER_ID=66024440 \
+      GITHUB_REF=refs/heads/main GITHUB_SHA=fixture GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 GITHUB_WORKFLOW_REF=fixture \
+      bash scripts/prepare-registry-sync-receipt.sh
+  ) > "$run/output" 2>&1 || rc=$?
+  [[ ! -e "$run/registry-sync-custody/receipt.json" ]]
+  if [[ "$expected" == candidate ]]; then
+    [[ "$rc" == 0 && ! -e "$run/pure-go-reached" && ! -e "$run/registry-sync-reviewed-v2-pins.json" ]]
+    [[ "$(find "$run/registry-sync-unreviewed-candidate" -maxdepth 1 -type f -printf '%f\n' | sort)" == $'README.md\nmanifest.json\noperation.json' ]]
+  elif [[ "$expected" == reviewed ]]; then
+    [[ "$rc" == 0 && ! -e "$run/registry-sync-unreviewed-candidate" && "$(cat "$run/pure-go-reached")" == PASS ]]
+  else
+    [[ "$rc" != 0 && ! -e "$run/pure-go-reached" && ! -e "$run/registry-sync-unreviewed-candidate" ]]
+  fi
+  echo "PASS template $name"
+}
+check_template candidate candidate '' github candidate
+check_template reviewed reviewed '{"review":"independent fixture"}' github reviewed
+check_template missing-review reviewed '' github fail
+check_template candidate-with-review candidate '{}' github fail
+check_template off-with-review off '{}' github fail
+check_template off-template off '' github fail
+check_template other-plugin candidate '' foo fail
+check_template unknown-route unknown '' github fail
+check_template unsigned candidate '' github fail 1
+check_template unrelated-diff candidate '' github fail 0 1
