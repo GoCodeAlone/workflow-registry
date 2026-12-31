@@ -1,15 +1,40 @@
 {
-  "name": "workflow-plugin-edge-compute",
-  "version": "0.1.0",
-  "description": "Reusable Edge WASM provider contracts for workflow-compute and compatible edge runtimes",
   "author": "GoCodeAlone",
-  "license": "MIT",
-  "type": "external",
-  "tier": "community",
-  "private": false,
-  "minEngineVersion": "0.57.4",
+  "capabilities": {
+    "cliCommands": [],
+    "moduleTypes": [],
+    "stepTypes": [],
+    "triggerTypes": []
+  },
+  "category": "infrastructure",
+  "description": "Reusable Edge WASM provider contracts for workflow-compute and compatible edge runtimes",
+  "downloads": [
+    {
+      "arch": "amd64",
+      "os": "darwin",
+      "sha256": "f2b39964c374e3695a2f89c90d495c38ce72c3333b3d4913441c75cddbb3e7b8",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute/releases/download/v0.1.0/workflow-plugin-edge-compute_darwin_amd64.tar.gz"
+    },
+    {
+      "arch": "arm64",
+      "os": "darwin",
+      "sha256": "5301787db1db746aed121ca23ec81a09d8fab5404734ad6d33b4fb872e9c9a5c",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute/releases/download/v0.1.0/workflow-plugin-edge-compute_darwin_arm64.tar.gz"
+    },
+    {
+      "arch": "amd64",
+      "os": "linux",
+      "sha256": "09d3af0465a3cc2159f0ca943a99b94897a730fe239de14251c3db2a687e5f79",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute/releases/download/v0.1.0/workflow-plugin-edge-compute_linux_amd64.tar.gz"
+    },
+    {
+      "arch": "arm64",
+      "os": "linux",
+      "sha256": "ce735ce7c69af0b74c92a6247b7046bfe39094ebb484b754a92d0045a2136851",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute/releases/download/v0.1.0/workflow-plugin-edge-compute_linux_arm64.tar.gz"
+    }
+  ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute",
-  "repository": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute",
   "keywords": [
     "edge",
     "wasm",
@@ -18,12 +43,13 @@
     "cdn",
     "lambda"
   ],
-  "capabilities": {
-    "configProvider": false,
-    "moduleTypes": [],
-    "stepTypes": [],
-    "triggerTypes": []
-  },
+  "license": "MIT",
+  "minEngineVersion": "0.57.4",
+  "name": "workflow-plugin-edge-compute",
+  "private": false,
+  "repository": "https://github.com/GoCodeAlone/workflow-plugin-edge-compute",
   "status": "experimental",
-  "category": "infrastructure"
+  "tier": "community",
+  "type": "external",
+  "version": "0.1.0"
 }
