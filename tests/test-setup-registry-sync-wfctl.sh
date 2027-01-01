@@ -11,6 +11,7 @@ mkdir -p "$root/bin"
 cat > "$root/bin/curl" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
+printf '%s\n' curl >> "$TRANSPORT_CALLS"
 [[ "$#" == 8 && "$1" == -fsSL && "$2" == --retry && "$3" == 5 && "$4" == --retry-delay && "$5" == 2 && "$6" == -o ]]
 case "$8" in
   https://github.com/GoCodeAlone/workflow/releases/download/"$EXPECTED_VERSION"/wfctl-linux-amd64)
@@ -25,7 +26,10 @@ cat > "$root/bin/sha256sum" <<'MOCK'
 set -euo pipefail
 [[ "$*" == '-c -' ]]
 if [[ "$TEST_MODE" == checksum_bad ]]; then exec "$REAL_SHA256SUM" "$@"; fi
-if [[ "$EXPECTED_VERSION" == v0.100.0 ]]; then
+if [[ "$EXPECTED_VERSION" == v0.101.2 ]]; then
+  asset='b056b9eb1f8a0f75dca7f8037e5337c81fc806281e9da235544251d929afdead  wfctl-linux-amd64'
+  checksum='8822f2825b0dfcf4b5d2fe03fb929009552cf7ee186d280eb99c2067fddf66f8  checksums.txt'
+elif [[ "$EXPECTED_VERSION" == v0.100.0 ]]; then
   asset='4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4  wfctl-linux-amd64'
   checksum='6906fb7a0455a908f12cb5aa813ecd2dab39544f02120b9164282a55fccfeb77  checksums.txt'
 else
@@ -67,22 +71,28 @@ chmod +x "$root/bin/"* "$root/wfctl"
 real_sha256sum=$(command -v sha256sum)
 failures=0
 check() {
-  local mode="$1" expected="$2" rc=0 route="${3:-off}" run="$root/$1-${3:-off}" version=v0.95.1
+  local mode="$1" expected="$2" rc=0 route="${3:-off}" profile="${4:-public}" run="$root/$1-${3:-off}-${4:-public}" version=v0.95.1
+  local plugin="${5:-github}"
   local asset=0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c
-  if [[ "$route" != off ]]; then
+  if [[ "$route" != off && "$profile" == private-public-source ]]; then
+    version=v0.101.2
+    asset=b056b9eb1f8a0f75dca7f8037e5337c81fc806281e9da235544251d929afdead
+  elif [[ "$route" != off ]]; then
     version=v0.100.0
     asset=4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4
   fi
   printf '%s  wfctl-linux-amd64\n' "$asset" > "$root/checksums.txt"
   mkdir -p "$run"
-  : > "$run/path"; : > "$run/calls"
+  : > "$run/path"; : > "$run/calls"; : > "$run/transport"
   env -i PATH="$root/bin:$PATH" HOME="$root" RUNNER_TEMP="$run" GITHUB_PATH="$run/path" \
     FIXTURES="$root" CALLS="$run/calls" TEST_MODE="$mode" REAL_SHA256SUM="$real_sha256sum" \
-    EXPECTED_VERSION="$version" REGISTRY_TEMPLATE_V2_MODE="$route" \
+    EXPECTED_VERSION="$version" REGISTRY_TEMPLATE_V2_MODE="$route" REGISTRY_CATALOG_PROFILE="$profile" PLUGIN="$plugin" TRANSPORT_CALLS="$run/transport" \
     bash "$script" > "$run/output" 2>&1 || rc=$?
   local calls
   calls=$(cat "$run/calls")
-  if [[ "$mode" == checksum_bad ]]; then
+  if [[ "$expected" == refuse ]]; then
+    [[ "$rc" != 0 && ! -s "$run/path" && ! -s "$run/transport" && ! -e "$run/wfctl-bin/wfctl" && -z "$calls" ]] || { echo "FAIL $mode (route refusal)"; failures=$((failures+1)); return; }
+  elif [[ "$mode" == checksum_bad ]]; then
     [[ "$rc" != 0 && ! -s "$run/path" && ! -e "$run/wfctl-bin/wfctl" && -z "$calls" ]] || { echo "FAIL $mode (checksum rejection)"; failures=$((failures+1)); return; }
   elif [[ "$expected" == pass ]]; then
     [[ "$rc" == 0 && "$(cat "$run/path")" == "$run/wfctl-bin" && "$calls" == $'manifest_and_asset\nrelease_asset\nversion:1' ]] || { echo "FAIL $mode (rc=$rc)"; failures=$((failures+1)); return; }
@@ -106,4 +116,13 @@ check stderr pass candidate
 check stdout pass reviewed
 check wrong fail reviewed
 check checksum_bad fail candidate
+check stderr pass candidate private-public-source workflow-plugin-agent
+check stdout pass reviewed private-public-source workflow-plugin-agent
+check wrong fail reviewed private-public-source workflow-plugin-agent
+check checksum_bad fail candidate private-public-source workflow-plugin-agent
+check rejected-agent-off refuse off private-public-source workflow-plugin-agent
+check rejected-private-github refuse candidate private-public-source github
+check rejected-public-agent refuse candidate public workflow-plugin-agent
+check rejected-unknown-profile refuse candidate unknown github
+check rejected-other-plugin refuse reviewed private-public-source other
 ((failures == 0))

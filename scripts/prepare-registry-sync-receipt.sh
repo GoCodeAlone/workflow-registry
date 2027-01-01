@@ -7,17 +7,24 @@ mode="${REGISTRY_TEMPLATE_V2_MODE:-off}"
 profile="${REGISTRY_CATALOG_PROFILE:-public}"
 case "$profile" in
   public) ;;
-  private-public-source) [[ "$mode" == off ]] ;;
+  private-public-source) ;;
   *) echo '::error::Unknown catalog profile' >&2; exit 1 ;;
 esac
 pins_json="${REVIEWED_V2_PINS:-}"
 unset REVIEWED_V2_PINS
 case "$mode" in
-  off) [[ -z "$pins_json" ]] ;;
-  candidate) [[ "$PLUGIN" == github && -z "$pins_json" && "$TARGET_VERSION" != v0.0.0 ]] ;;
-  reviewed) [[ "$PLUGIN" == github && -n "$pins_json" && "$TARGET_VERSION" != v0.0.0 ]] ;;
+  off) [[ -z "$pins_json" && "$PLUGIN" != workflow-plugin-agent ]] ;;
+  candidate) [[ -z "$pins_json" && "$TARGET_VERSION" != v0.0.0 ]] ;;
+  reviewed) [[ -n "$pins_json" && "$TARGET_VERSION" != v0.0.0 ]] ;;
   *) echo '::error::Unknown registry sync mode' >&2; exit 1 ;;
 esac
+if [[ "$mode" != off ]]; then
+  case "$profile:$PLUGIN" in
+    public:github) template_repo=GoCodeAlone/workflow-plugin-github; template_artifact=workflow-plugin-github ;;
+    private-public-source:workflow-plugin-agent) template_repo=GoCodeAlone/workflow-plugin-agent; template_artifact=workflow-plugin-agent ;;
+    *) echo '::error::Unapproved registry template role' >&2; exit 1 ;;
+  esac
+fi
 manifest="plugins/$PLUGIN/manifest.json"
 [[ -f "$manifest" && ! -L "$manifest" && ! -L "plugins/$PLUGIN" && ! -L plugins ]]
 if [[ "$profile" == private-public-source ]]; then
@@ -33,7 +40,7 @@ if ! visibility="$(gh api "repos/$repo" --jq '.visibility' 2>/dev/null)"; then
 fi
 [[ "$visibility" == public ]]
 if [[ "$mode" != off ]]; then
-  [[ "$repo" == GoCodeAlone/workflow-plugin-github ]]
+  [[ "$repo" == "$template_repo" ]]
 elif [[ "$PLUGIN" == github && "$repo" == GoCodeAlone/workflow-plugin-github ]]; then
   echo '::error::Registered public template requires explicit template mode' >&2; exit 1
 fi
@@ -61,7 +68,13 @@ else
   # The pinned public generator verifies release/selected archives. This
   # separate read-only observation verifies source commit signing, not a
   # replacement for the generator or independently reviewed pins.
-  source_sha="$(jq -er --arg target "$TARGET_VERSION" 'select(.schema == "registry-sync-operation.v2" and .plugin == "github" and .tag == $target and .release.immutable == true) | .source_sha' "$operation")"
+  source_sha="$(jq -er --arg target "$TARGET_VERSION" --arg plugin "$PLUGIN" --arg repo "$template_repo" --arg artifact "$template_artifact" --arg profile "$profile" '
+    select(.schema == "registry-sync-operation.v2" and .plugin == $plugin and
+      .repository == $repo and .source == ("https://github.com/" + $repo) and
+      .artifact == $artifact and .metadata_file == "plugin.json" and
+      .tag == $target and .release.immutable == true and
+      (if $profile == "public" then (has("catalog_profile") | not) else .catalog_profile == $profile end)) | .source_sha
+  ' "$operation")"
   [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
   if ! gh api "repos/$repo/git/commits/$source_sha" 2>/dev/null | jq -e --arg sha "$source_sha" '.sha == $sha and .verification.verified == true and .verification.reason == "valid"' >/dev/null; then
     echo '::error::Exact public template source signature unavailable' >&2; exit 1
@@ -95,7 +108,7 @@ if [[ "$mode" == candidate ]]; then
   # This artifact is deliberately NOT a receipt. No reviewed authority is
   # inferred from the report, and no unexpected checkout path is exported.
   git diff --cached --quiet HEAD --
-  git diff --quiet HEAD -- . ':(exclude)plugins/github/manifest.json' ':(exclude)README.md'
+  git diff --quiet HEAD -- . ":(exclude,literal)$manifest" ':(exclude)README.md'
   untracked="$(git ls-files --others --exclude-standard)"
   [[ -z "$untracked" ]]
   candidate="$RUNNER_TEMP/registry-sync-unreviewed-candidate"

@@ -92,8 +92,8 @@ cat > "$scratch/bin/gh" <<'MOCK'
 set -euo pipefail
 [[ "$GH_TOKEN" == mock-read ]]
 case "$*" in
-  'api repos/GoCodeAlone/workflow-plugin-github --jq .visibility') echo public ;;
-  'api repos/GoCodeAlone/workflow-plugin-github/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+  'api repos/GoCodeAlone/workflow-plugin-github --jq .visibility'|'api repos/GoCodeAlone/workflow-plugin-agent --jq .visibility') echo "${MOCK_VISIBILITY:-public}" ;;
+  'api repos/GoCodeAlone/workflow-plugin-github/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'|'api repos/GoCodeAlone/workflow-plugin-agent/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     verified=true; [[ "${FAIL_SIGNATURE:-}" != 1 ]] || verified=false
     printf '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","verification":{"verified":%s,"reason":"valid"}}\n' "$verified" ;;
   *) exit 97 ;;
@@ -104,8 +104,23 @@ cat > "$scratch/bin/wfctl" <<'MOCK'
 set -euo pipefail
 [[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" && -z "${REVIEWED_V2_PINS+x}" ]]
 if [[ "$*" == 'plugin registry-sync --template-source-v2 --plugin github --target-version v2.3.4 --fix --report '* ]]; then
-  printf '{"schema":"registry-sync-operation.v2","plugin":"github","tag":"v2.3.4","source_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release":{"immutable":true}}' > "$RUNNER_TEMP/registry-sync-operation.json"
+  printf '{"schema":"registry-sync-operation.v2","plugin":"github","repository":"GoCodeAlone/workflow-plugin-github","source":"https://github.com/GoCodeAlone/workflow-plugin-github","artifact":"workflow-plugin-github","metadata_file":"plugin.json","tag":"v2.3.4","source_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release":{"immutable":true}}' > "$RUNNER_TEMP/registry-sync-operation.json"
   printf '%s\n' '{"name":"github","type":"external","version":"2.3.4","repository":"https://github.com/GoCodeAlone/workflow-plugin-github"}' > plugins/github/manifest.json
+  if [[ "${EXTRA_DIFF:-}" == 1 ]]; then printf 'unreviewed\n' > unrelated.txt; fi
+elif [[ "$*" == 'plugin registry-sync --template-source-v2 --plugin workflow-plugin-agent --target-version v2.3.4 --fix --report '* ]]; then
+  printf '{"schema":"registry-sync-operation.v2","plugin":"workflow-plugin-agent","repository":"GoCodeAlone/workflow-plugin-agent","source":"https://github.com/GoCodeAlone/workflow-plugin-agent","artifact":"workflow-plugin-agent","metadata_file":"plugin.json","catalog_profile":"private-public-source","tag":"v2.3.4","source_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release":{"immutable":true}}' > "$RUNNER_TEMP/registry-sync-operation.json"
+  case "${MOCK_REPORT:-exact}" in
+    exact) ;;
+    missing-profile) jq 'del(.catalog_profile)' "$RUNNER_TEMP/registry-sync-operation.json" > tmp.json ;;
+    wrong-profile) jq '.catalog_profile="public"' "$RUNNER_TEMP/registry-sync-operation.json" > tmp.json ;;
+    wrong-repo) jq '.repository="GoCodeAlone/workflow-plugin-github"' "$RUNNER_TEMP/registry-sync-operation.json" > tmp.json ;;
+    wrong-artifact) jq '.artifact="workflow-plugin-other"' "$RUNNER_TEMP/registry-sync-operation.json" > tmp.json ;;
+    mutable) jq '.release.immutable=false' "$RUNNER_TEMP/registry-sync-operation.json" > tmp.json ;;
+    *) exit 97 ;;
+  esac
+  if [[ -f tmp.json ]]; then mv tmp.json "$RUNNER_TEMP/registry-sync-operation.json"; fi
+  jq '.version="2.3.4"' plugins/workflow-plugin-agent/manifest.json > tmp.json
+  mv tmp.json plugins/workflow-plugin-agent/manifest.json
   if [[ "${EXTRA_DIFF:-}" == 1 ]]; then printf 'unreviewed\n' > unrelated.txt; fi
 fi
 MOCK
@@ -121,17 +136,40 @@ chmod +x "$scratch/bin/"*
   cd "$scratch/template-base"
   git init -q; git add .; git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
 )
+# The private registered role has the same real shell boundary and an
+# independent immutable public-source report fixture; no real download or API.
+cp -R "$scratch/template-base" "$scratch/private-template-base"
+(
+  cd "$scratch/private-template-base"
+  git rm -q -r plugins/github
+  mkdir -p plugins/workflow-plugin-agent
+  printf '%s\n' '{"name":"workflow-plugin-agent","type":"external","private":true,"license":"Proprietary","version":"1.0.0","repository":"https://github.com/GoCodeAlone/workflow-plugin-agent"}' > plugins/workflow-plugin-agent/manifest.json
+  cat > scripts/build-index.sh <<'MOCK'
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" ]]
+mkdir -p "$REPO_ROOT/v1/plugins/workflow-plugin-agent"
+cp "$REPO_ROOT/plugins/workflow-plugin-agent/manifest.json" "$REPO_ROOT/v1/plugins/workflow-plugin-agent/manifest.json"
+if [[ "${MOCK_LEAK:-0}" == 1 ]]; then
+  printf '[{"name":"workflow-plugin-agent","version":"1.0.0"}]\n' > "$REPO_ROOT/v1/index.json"
+else
+  printf '[]\n' > "$REPO_ROOT/v1/index.json"
+fi
+MOCK
+  git add .; git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm private-fixture
+)
 check_template() {
   local name="$1" mode="$2" pins="$3" plugin="$4" expected="$5" signature="${6:-0}" extra="${7:-0}" rc=0
+  local profile="${8:-public}" report="${9:-exact}" leak="${10:-0}" visibility="${11:-public}" base="${12:-template-base}"
   local run="$scratch/template-$name-run" repo="$scratch/template-$name-repo"
-  cp -R "$scratch/template-base" "$repo"
+  cp -R "$scratch/$base" "$repo"
   mkdir -p "$run/registry-sync-schema-validator/node_modules/.bin"
   cp "$scratch/run/registry-sync-schema-validator/node_modules/.bin/ajv" "$run/registry-sync-schema-validator/node_modules/.bin/ajv"
   (
     cd "$repo"
     env -i PATH="$scratch/bin:$PATH" HOME="$scratch" RUNNER_TEMP="$run" \
       AJV="$run/registry-sync-schema-validator/node_modules/.bin/ajv" PLUGIN="$plugin" TARGET_VERSION=v2.3.4 \
-      REGISTRY_TEMPLATE_V2_MODE="$mode" REVIEWED_V2_PINS="$pins" FAIL_SIGNATURE="$signature" EXTRA_DIFF="$extra" \
+      REGISTRY_TEMPLATE_V2_MODE="$mode" REGISTRY_CATALOG_PROFILE="$profile" REVIEWED_V2_PINS="$pins" FAIL_SIGNATURE="$signature" EXTRA_DIFF="$extra" \
+      MOCK_REPORT="$report" MOCK_LEAK="$leak" MOCK_VISIBILITY="$visibility" \
       GITHUB_EVENT_NAME=workflow_dispatch GH_TOKEN=mock-read GITHUB_TOKEN=mock-read \
       ACTIONS_ID_TOKEN_REQUEST_TOKEN=mock-runtime NPM_TOKEN=mock-npm \
       GITHUB_REPOSITORY=GoCodeAlone/workflow-registry GITHUB_REPOSITORY_ID=1163950497 GITHUB_REPOSITORY_OWNER_ID=66024440 \
@@ -159,6 +197,23 @@ check_template other-plugin candidate '' foo fail
 check_template unknown-route unknown '' github fail
 check_template unsigned candidate '' github fail 1
 check_template unrelated-diff candidate '' github fail 0 1
+check_private_template() {
+  local name="$1" mode="$2" pins="$3" expected="$4" profile="${5:-private-public-source}" report="${6:-exact}" signature="${7:-0}" extra="${8:-0}" leak="${9:-0}" visibility="${10:-public}"
+  check_template "agent-$name" "$mode" "$pins" workflow-plugin-agent "$expected" "$signature" "$extra" "$profile" "$report" "$leak" "$visibility" private-template-base
+}
+check_private_template candidate candidate '' candidate
+check_private_template reviewed reviewed '{"review":"independent fixture"}' reviewed
+check_private_template off off '' fail
+check_private_template public-profile candidate '' fail public
+check_private_template missing-profile candidate '' fail private-public-source missing-profile
+check_private_template wrong-profile candidate '' fail private-public-source wrong-profile
+check_private_template wrong-repo candidate '' fail private-public-source wrong-repo
+check_private_template wrong-artifact candidate '' fail private-public-source wrong-artifact
+check_private_template mutable candidate '' fail private-public-source mutable
+check_private_template unsigned candidate '' fail private-public-source exact 1
+check_private_template extra candidate '' fail private-public-source exact 0 1
+check_private_template leak candidate '' fail private-public-source exact 0 0 1
+check_private_template private-source candidate '' fail private-public-source exact 0 0 0 private
 
 # Explicit private-catalog profile, for an independently confirmed PUBLIC
 # source repository only. The existing generated per-plugin document remains

@@ -5,16 +5,28 @@ install_dir="${RUNNER_TEMP}/wfctl-bin"
 work_dir="$(mktemp -d "${RUNNER_TEMP}/wfctl-download.XXXXXXXX")"
 trap 'rm -rf -- "$work_dir"' EXIT
 mkdir -p "$install_dir"
-case "${REGISTRY_TEMPLATE_V2_MODE:-off}" in
-  off)
+mode="${REGISTRY_TEMPLATE_V2_MODE:-off}"
+profile="${REGISTRY_CATALOG_PROFILE:-public}"
+plugin="${PLUGIN:-}"
+case "$profile" in
+  public|private-public-source) ;;
+  *) echo '::error::Unknown catalog profile' >&2; exit 1 ;;
+esac
+case "$mode:$profile:$plugin" in
+  off:*:workflow-plugin-agent) echo '::error::Registered private template requires explicit template mode' >&2; exit 1 ;;
+  off:public:*|off:private-public-source:*)
     version=v0.95.1
     checksum_sha=c7ab2d12861411ec7add51675dd6da8ae2e8c8b4c57d21c38ade65d5bb518dce
     asset_sha=0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c ;;
-  candidate|reviewed)
+  candidate:public:github|reviewed:public:github)
     version=v0.100.0
     checksum_sha=6906fb7a0455a908f12cb5aa813ecd2dab39544f02120b9164282a55fccfeb77
     asset_sha=4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4 ;;
-  *) echo '::error::Unknown registry sync mode' >&2; exit 1 ;;
+  candidate:private-public-source:workflow-plugin-agent|reviewed:private-public-source:workflow-plugin-agent)
+    version=v0.101.2
+    checksum_sha=8822f2825b0dfcf4b5d2fe03fb929009552cf7ee186d280eb99c2067fddf66f8
+    asset_sha=b056b9eb1f8a0f75dca7f8037e5337c81fc806281e9da235544251d929afdead ;;
+  *) echo '::error::Unapproved registry sync mode or profile' >&2; exit 1 ;;
 esac
 url="https://github.com/GoCodeAlone/workflow/releases/download/$version"
 curl -fsSL --retry 5 --retry-delay 2 -o "$work_dir/wfctl-linux-amd64" "$url/wfctl-linux-amd64"
