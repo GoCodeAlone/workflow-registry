@@ -270,18 +270,68 @@ func release342V2(t *testing.T, tag string) (operationV2, []byte) {
 	return v, raw
 }
 
+func releasePrivateTemplateV2(t *testing.T, tag string) (operationV2, []byte) {
+	t.Helper()
+	const repo = "GoCodeAlone/workflow-plugin-agent"
+	const plugin = "workflow-plugin-agent"
+	const origin = "https://github.com/" + repo
+	prefix := origin + "/releases/download/" + tag + "/"
+	version := strings.TrimPrefix(tag, "v")
+	v := operationV2{Artifact: plugin, MetadataFile: "plugin.json", CatalogProfile: privatePublicSourceProfile}
+	v.Schema, v.Plugin, v.Repository, v.Source = "registry-sync-operation.v2", plugin, repo, origin
+	v.OldVersion, v.NewVersion, v.Tag = "1.1.4", version, tag
+	v.Release.ID, v.Release.TagName, v.Release.TargetCommitish, v.Release.Immutable = "101", tag, "main", true
+	v.SourceSHA = strings.Repeat("a", 40)
+	v.TagObjects = []tagObject{{"commit", v.SourceSHA}}
+	v.SourceDigest = digest([]byte(`{"name":"workflow-plugin-agent","version":"0.0.0","private":true}`))
+	var sums strings.Builder
+	var downloads []map[string]string
+	for _, platform := range []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64", "windows-amd64", "windows-arm64"} {
+		goos, arch, _ := strings.Cut(platform, "-")
+		name := plugin + "_" + version + "_" + goos + "_" + arch + ".tar.gz"
+		body := []byte("synthetic bytes " + name)
+		d := digest(body)
+		id, size := strconv.Itoa(200+len(v.Assets)), strconv.Itoa(len(body))
+		v.Assets = append(v.Assets, asset{id, name, size, prefix + name, d})
+		v.Checksums = append(v.Checksums, checksum{name, d[7:]})
+		sums.WriteString(d[7:] + "  " + name + "\n")
+		v.Selected = append(v.Selected, selectionV2{id, name, goos, arch, size, d, v.SourceDigest, digest([]byte("synthetic stamped manifest"))})
+		downloads = append(downloads, map[string]string{"os": goos, "arch": arch, "url": prefix + name, "sha256": d[7:]})
+	}
+	v.ChecksumsDigest = digest([]byte(sums.String()))
+	v.Assets = append([]asset{{"199", "checksums.txt", strconv.Itoa(sums.Len()), prefix + "checksums.txt", v.ChecksumsDigest}}, v.Assets...)
+	m := map[string]any{
+		"name": plugin, "version": version, "type": "external", "private": true, "license": "Proprietary",
+		"repository": origin, "source": "github.com/" + repo, "downloads": downloads,
+		"capabilities": map[string]any{"steps": []string{"step.catalog"}}, "opaque_counter": json.Number("9007199254740993"),
+	}
+	raw, err := json.MarshalIndent(m, "", "  ")
+	must(t, err)
+	raw = append(raw, '\n')
+	v.ManifestDigest = digest(raw)
+	return v, raw
+}
+
 func newTrial342V2(t *testing.T, variant string) trial342V2 {
 	t.Helper()
-	const path = "plugins/github/manifest.json"
+	plugin := "github"
+	if strings.HasPrefix(variant, "private-") {
+		plugin = "workflow-plugin-agent"
+		variant = strings.TrimPrefix(variant, "private-")
+	}
+	path := "plugins/" + plugin + "/manifest.json"
 	dir := t.TempDir()
 	root := filepath.Join(dir, "repo")
-	must(t, os.MkdirAll(filepath.Join(root, "plugins/github"), 0700))
+	must(t, os.MkdirAll(filepath.Join(root, "plugins", plugin), 0700))
 	must(t, os.MkdirAll(filepath.Join(root, ".github/workflows"), 0700))
 	tag := "v1.2.0"
 	if variant == "next-target" {
 		tag = "v2.3.4"
 	}
 	v, after := release342V2(t, tag)
+	if plugin == "workflow-plugin-agent" {
+		v, after = releasePrivateTemplateV2(t, tag)
+	}
 	if variant == "rebound" {
 		after = semantic342Raw(t, after, "9007199254740993", "9007199254740994")
 		v.ManifestDigest = digest(after)
@@ -308,7 +358,7 @@ func newTrial342V2(t *testing.T, variant string) trial342V2 {
 		BaseTree: v.BaseTree, BaseBlob: command(t, root, "rev-parse", "HEAD:"+path),
 		BaseManifest: bytes.Clone(before), ApprovedManifest: bytes.Clone(after),
 	}
-	for i, ref := range []string{"HEAD^{tree}", "HEAD:plugins", "HEAD:plugins/github"} {
+	for i, ref := range []string{"HEAD^{tree}", "HEAD:plugins", "HEAD:plugins/" + plugin} {
 		tree, err := git(root, "", nil, "cat-file", "tree", ref)
 		must(t, err)
 		review.Trees[i] = tree
@@ -329,13 +379,13 @@ func newTrial342V2(t *testing.T, variant string) trial342V2 {
 	finalDiff, err := gitDiff(root, v.BaseTree, final)
 	must(t, err)
 	raw := wire342V2(t, v)
-	in := input{root, filepath.Join(dir, "operation.json"), filepath.Join(dir, "out"), "github", v.Tag, head, "400", "1", repoName, repoID, ownerID, "refs/heads/main", "workflow_dispatch", repoName + "/" + workflowPath + "@refs/heads/main"}
+	in := input{root, filepath.Join(dir, "operation.json"), filepath.Join(dir, "out"), plugin, v.Tag, head, "400", "1", repoName, repoID, ownerID, "refs/heads/main", "workflow_dispatch", repoName + "/" + workflowPath + "@refs/heads/main"}
 	put(t, in.report, raw)
 	r := receipt{
-		Schema: "registry-sync-custody.v1", Status: "inert-no-change", Repository: repoName, RepoID: repoID, OwnerID: ownerID,
+		Schema: "registry-sync-custody.v1", CatalogProfile: v.CatalogProfile, Status: "inert-no-change", Repository: repoName, RepoID: repoID, OwnerID: ownerID,
 		Workflow: in.workflow, WorkflowBlob: command(t, root, "rev-parse", "HEAD:"+workflowPath),
 		RunID: "400", Attempt: "1", Event: in.event, Ref: in.ref, Base: head, BaseTree: v.BaseTree,
-		Generator: review.Generator, GeneratorSHA: review.GeneratorSHA, Plugin: "github", Target: v.Tag,
+		Generator: review.Generator, GeneratorSHA: review.GeneratorSHA, Plugin: plugin, Target: v.Tag,
 		OperationSHA: digest(raw), OperationTree: v.ResultTree, ResultTree: final, DiffDigest: digest(finalDiff), Files: []fileReceipt{},
 	}
 	payload := map[string][]byte{"operation.json": raw}
@@ -736,5 +786,94 @@ func TestPrivateCatalogExactNoChange(t *testing.T) {
 	}
 	if _, err := os.Stat(in.out); !os.IsNotExist(err) {
 		t.Fatal("alias refusal unexpectedly wrote output")
+	}
+}
+
+func TestReviewedPrivateTemplateV2Custody(t *testing.T) {
+	for _, variant := range []string{"private-manifest-only", "private-no-change"} {
+		t.Run(variant, func(t *testing.T) {
+			f := newTrial342V2(t, variant)
+			got, err := createReviewedV2(f.in, f.review)
+			must(t, err)
+			if !reflect.DeepEqual(got, f.base.PlanReceipt) || got.CatalogProfile != privatePublicSourceProfile {
+				t.Fatal("private reviewed custody mismatch")
+			}
+			for name, want := range f.base.Payload {
+				actual, err := os.ReadFile(filepath.Join(f.in.out, name))
+				must(t, err)
+				if !bytes.Equal(actual, want) {
+					t.Fatalf("private payload mismatch: %s", name)
+				}
+			}
+			reviewed342Unchanged(t, f.base)
+			plan := semantic342Plan(t, f.base)
+			envelope, members := semantic342Payload(t, f.base, 0)
+			detached, err := verifyReviewedInertV2Semantic(plan, f.review, envelope, members)
+			must(t, err)
+			if detached.CatalogProfile != privatePublicSourceProfile || detached.Plugin != f.in.plugin {
+				t.Fatal("private detached custody mismatch")
+			}
+		})
+	}
+}
+
+func TestReviewedPrivateTemplateV2RefusesReboundScope(t *testing.T) {
+	for _, mode := range []string{"profile", "role", "stamp", "private", "license", "capabilities", "tree", "public-receipt", "production-pin-held"} {
+		t.Run(mode, func(t *testing.T) {
+			f := newTrial342V2(t, "private-manifest-only")
+			v := f.review.Expected
+			switch mode {
+			case "profile":
+				v.CatalogProfile = ""
+			case "role":
+				v.Plugin = "github"
+			case "stamp":
+				v.Selected[0].Name = "workflow-plugin-agent-darwin-amd64.tar.gz"
+			case "private", "license", "capabilities":
+				var old, next []byte
+				old = f.review.BaseManifest
+				next = f.review.ApprovedManifest
+				if mode == "private" {
+					next = bytes.Replace(next, []byte(`"private": true`), []byte(`"private": false`), 1)
+				} else if mode == "license" {
+					next = bytes.Replace(next, []byte("Proprietary"), []byte("MIT"), 1)
+				} else {
+					next = bytes.Replace(next, []byte("step.catalog"), []byte("step.foreign"), 1)
+				}
+				v.ManifestDigest = digest(next)
+				f.review.Expected = v
+				f.review.ApprovedManifest = next
+				if f.review.matchesManifest(old, next) {
+					t.Fatal("rebound private metadata drift admitted")
+				}
+				return
+			case "tree":
+				f.review.Trees[1] = bytes.Replace(f.review.Trees[1], []byte("workflow-plugin-agent"), []byte("workflow-plugin-other"), 1)
+			case "public-receipt":
+				if _, err := createWithCatalogProfile(f.in, &f.review, ""); err == nil {
+					t.Fatal("private operation admitted with a public profile")
+				}
+				return
+			case "production-pin-held":
+				pins := reviewedV2Pins{Schema: "registry-sync-reviewed-v2-pins.v1", BaseCommit: f.in.base, Review: f.review}
+				pins.Review.Generator, pins.Review.GeneratorSHA = templateGeneratorVersion, templateGeneratorSHA
+				data, err := json.Marshal(pins)
+				must(t, err)
+				path := filepath.Join(t.TempDir(), "pins.json")
+				put(t, path, data)
+				if _, err := createFromReviewedV2Pins(f.in, path); err == nil {
+					t.Fatal("private template enabled before exact successor release pin")
+				}
+				return
+			}
+			f.review.Expected = v
+			put(t, f.in.report, wire342V2(t, v))
+			if got, err := createReviewedV2(f.in, f.review); err == nil || !reflect.DeepEqual(got, receipt{}) {
+				t.Fatal("invalid private review produced custody")
+			}
+			if _, err := os.Stat(f.in.out); !os.IsNotExist(err) {
+				t.Fatal("unexpected private custody output")
+			}
+		})
 	}
 }

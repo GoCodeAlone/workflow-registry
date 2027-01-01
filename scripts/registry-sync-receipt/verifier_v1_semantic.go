@@ -92,11 +92,12 @@ func inertGitObject(kind string, data []byte) string {
 // The raw tree observations are outside the candidate ZIP. Git SHA-1 is
 // used for object identity alongside the reviewed exact bytes.
 func (p reviewedV2) matchesBase(tree string) bool {
-	if tree != p.BaseTree || len(p.BaseManifest) == 0 || len(p.BaseManifest) > limit {
+	role, registered := p.Expected.registeredRole()
+	if !registered || tree != p.BaseTree || len(p.BaseManifest) == 0 || len(p.BaseManifest) > limit {
 		return false
 	}
 	want := tree
-	for i, key := range []string{"40000 plugins", "40000 github", "100644 manifest.json"} {
+	for i, key := range []string{"40000 plugins", "40000 " + role.plugin, "100644 manifest.json"} {
 		raw := p.Trees[i]
 		if len(raw) == 0 || len(raw) > limit || inertGitObject("tree", raw) != want {
 			return false
@@ -233,7 +234,7 @@ func verifyInertSemantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeRecei
 	if review != nil {
 		if !haveManifest {
 			newRaw = review.BaseManifest
-		} else if !bytes.Equal(plan.Before[v2Manifest], review.BaseManifest) {
+		} else if !bytes.Equal(plan.Before[manifest], review.BaseManifest) {
 			return zero, fileCustody
 		}
 		if !bytes.Equal(plan.ApprovedManifest, review.ApprovedManifest) || !review.matchesManifest(review.BaseManifest, newRaw) {
@@ -259,7 +260,7 @@ func verifyInertSemantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeRecei
 	if haveManifest {
 		beforeRaw = plan.Before[manifest]
 	}
-	if (review != nil && r.CatalogProfile != "") || !catalogProfileMatches(r.CatalogProfile, r.Plugin, beforeRaw, newRaw) {
+	if (review != nil && r.CatalogProfile != review.Expected.CatalogProfile) || !catalogProfileMatches(r.CatalogProfile, r.Plugin, beforeRaw, newRaw) {
 		return zero, manifestSemantics
 	}
 	if haveManifest {
