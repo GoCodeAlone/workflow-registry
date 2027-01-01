@@ -1,6 +1,6 @@
 {
   "name": "workflow-plugin-crm",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Vendor-neutral CRM integration with Salesforce adapter",
   "author": "GoCodeAlone",
   "license": "MIT",
@@ -40,38 +40,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "7f1ddf2ec14ca8aceb7566e7a233d21b36f53490515e2b5222a3a0b03d530af5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-darwin-amd64.tar.gz"
+      "sha256": "b2dbc24693d3be6b77fa934221091f253fe2ac1ec4f62a20d731d1e4b45f2b52",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "277a9dd530f16b2cefa42b9ff2f56d8be4adc406d2ccdc64248381850f657482",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-darwin-arm64.tar.gz"
+      "sha256": "cc9070a1ffc26407b937b4ceccb0c73e01ba7243233e44160702fec91ca48d30",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "4d8db63c1eb540b1ed28797b3194003f12e3f23867522a011bc59c06e89a87b9",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-linux-amd64.tar.gz"
+      "sha256": "5a64be722d2dc1c9be748b13fed8d96c780760e7b663151006801b99397048c0",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "8c4f0268d377f744887a9bbdffbf5a3bb5d8c880536f98ed30dba7076ea90b54",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-linux-arm64.tar.gz"
+      "sha256": "1720b199c9c605c5994d0bd5233f09c77b84aca88f5e5d3e48a8f15f5953b3ba",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "1f63e17aafda848011f77aaa1f2b8e589fc471f3eca9de66e5c780e72e17153c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-windows-amd64.tar.gz"
+      "sha256": "e0baa5faf185219abb60c9aefb64176e49a150d4ab0a8da85f4a02d310e3add2",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "bc3a9116f9f26cf92e426eb2635910f06fb8aeaca510ea37b0ea56179d4d59a9",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.5/workflow-plugin-crm-windows-arm64.tar.gz"
+      "sha256": "734a12338f3ad408811d8099914cda2dd598ad21cb24c640262d8dd6a8b075ea",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-crm/releases/download/v0.1.6/workflow-plugin-crm-windows-arm64.tar.gz"
     }
   ],
   "status": "experimental",
