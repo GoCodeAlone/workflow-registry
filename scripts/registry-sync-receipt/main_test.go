@@ -597,3 +597,144 @@ func TestReviewedV2ExplicitProductionPins(t *testing.T) {
 		})
 	}
 }
+
+func TestPrivateCatalogManifestPair(t *testing.T) {
+	old := []byte(`{"name":"foo","type":"external","private":true,"license":"Proprietary","repository":"https://github.com/org/foo","version":"1.0.0","downloads":[]}`)
+	next := []byte(`{"name":"foo","type":"external","private":true,"license":"Proprietary","repository":"https://github.com/org/foo","version":"1.0.1","downloads":[{"os":"linux","arch":"amd64"}]}`)
+	if !privateCatalogManifestPair("foo", old, next) || !privateCatalogManifestPair("foo", old, old) {
+		t.Fatal("private release-only update or no-op refused")
+	}
+	for _, mutate := range []struct{ from, to string }{
+		{`"private":true`, `"private":false`},
+		{`"private":true,`, ""},
+		{`"private":true`, `"private":null`},
+		{`"private":true`, `"Private":true`},
+		{`"private":true`, `"private":true,"Private":false`},
+		{`"license":"Proprietary"`, `"license":"MIT"`},
+		{`"name":"foo"`, `"name":"other"`},
+		{`"type":"external"`, `"type":"core"`},
+		{`https://github.com/org/foo`, `https://github.com/org/bar`},
+		{`"downloads":[{"os":"linux","arch":"amd64"}]`, `"downloads":null`},
+	} {
+		t.Run(mutate.to, func(t *testing.T) {
+			bad := bytes.Replace(next, []byte(mutate.from), []byte(mutate.to), 1)
+			if bytes.Equal(next, bad) || privateCatalogManifestPair("foo", old, bad) {
+				t.Fatal("private catalog drift accepted")
+			}
+		})
+	}
+	public := bytes.Replace(old, []byte(`"private":true`), []byte(`"private":false`), 1)
+	if privateCatalogManifestPair("foo", public, next) {
+		t.Fatal("private profile accepts public predecessor")
+	}
+	aliasOld := bytes.Replace(old, []byte(`"name":"foo"`), []byte(`"name":"alias"`), 1)
+	aliasNext := bytes.Replace(next, []byte(`"name":"foo"`), []byte(`"name":"alias"`), 1)
+	if privateCatalogManifestPair("foo", aliasOld, aliasNext) {
+		t.Fatal("matched foreign manifest names accepted for catalog foo")
+	}
+	if !privateCatalogManifestPair("alias", aliasOld, aliasNext) {
+		t.Fatal("generic identity validation rejected exact selected name")
+	}
+}
+
+func TestPrivateCatalogReceiptProfile(t *testing.T) {
+	in, _ := fixture(t, false)
+	if _, err := createWithCatalogProfile(in, nil, "private-public-source"); err == nil {
+		t.Fatal("private profile accepted public fixture")
+	}
+	if _, err := createWithCatalogProfile(in, nil, "unknown"); err == nil {
+		t.Fatal("unknown profile accepted")
+	}
+	if _, err := create(in); err != nil {
+		t.Fatal("existing default receipt changed:", err)
+	}
+}
+
+// Actual local Git custody of an independently supplied synthetic private
+// manifest. No hosted/public source observation is implied by this fixture.
+func TestPrivateCatalogExactNoChange(t *testing.T) {
+	in, o := fixture(t, false)
+	manifest := "plugins/foo/manifest.json"
+	put(t, filepath.Join(in.root, manifest), []byte(`{"name":"foo","type":"external","private":true,"license":"Proprietary","version":"1.0.0","repository":"https://github.com/org/foo","downloads":[]}`))
+	command(t, in.root, "add", manifest)
+	command(t, in.root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "private fixture")
+	in.base = command(t, in.root, "rev-parse", "HEAD")
+	o.BaseTree = command(t, in.root, "rev-parse", "HEAD^{tree}")
+	o.ResultTree = o.BaseTree
+	o.SourceSHA = in.base
+	o.TagObjects[0].SHA = in.base
+	writeOp(t, in, o)
+	if _, err := create(in); err == nil {
+		t.Fatal("default receipt accepted private catalog")
+	}
+	r, err := createWithCatalogProfile(in, nil, "private-public-source")
+	must(t, err)
+	if r.CatalogProfile != "private-public-source" || r.Status != "inert-no-change" || r.ResultTree != o.BaseTree || len(r.Files) != 0 {
+		t.Fatal("private receipt profile or no-change custody differs")
+	}
+	var decoded receipt
+	data, err := os.ReadFile(filepath.Join(in.out, "receipt.json"))
+	must(t, err)
+	if !strictSemanticRecord(data, &decoded, false) || !reflect.DeepEqual(r, decoded) {
+		t.Fatal("private receipt wire did not bind exact profile")
+	}
+	// Assemble the independent expected receipt from fixture observations,
+	// not the generated receipt. A detached semantic check must retain the
+	// explicitly reviewed private profile and reject a rebound public one.
+	operationRaw, err := os.ReadFile(in.report)
+	must(t, err)
+	baseRaw, err := os.ReadFile(filepath.Join(in.root, manifest))
+	must(t, err)
+	wf := command(t, in.root, "rev-parse", "HEAD:"+workflowPath)
+	expected := receipt{
+		Schema: "registry-sync-custody.v1", CatalogProfile: "private-public-source", Status: "inert-no-change",
+		Repository: repoName, RepoID: repoID, OwnerID: ownerID, Workflow: in.workflow, WorkflowBlob: wf,
+		RunID: in.run, Attempt: in.attempt, Event: in.event, Ref: in.ref, Base: in.base, BaseTree: o.BaseTree,
+		Generator: generatorVersion, GeneratorSHA: "sha256:" + generatorSHA, Plugin: in.plugin, Target: in.target,
+		OperationSHA: digest(operationRaw), OperationTree: o.ResultTree, ResultTree: o.BaseTree,
+		DiffDigest: digest(nil), Files: []fileReceipt{},
+	}
+	approvedRaw, err := json.Marshal(expected)
+	must(t, err)
+	if !bytes.Equal(data, approvedRaw) {
+		t.Fatal("private receipt differs from fixture pins")
+	}
+	plan := inertV1SemanticPlan{Receipt: expected, Operation: o, ReceiptSHA: digest(approvedRaw),
+		Before: map[string][]byte{}, After: map[string][]byte{}, ApprovedManifest: baseRaw}
+	envelope := inertV1EnvelopeReceipt{RunID: in.run, Attempt: in.attempt, WorkflowBlob: wf, BaseCommit: in.base, BaseTree: o.BaseTree}
+	members := map[string][]byte{"receipt.json": data, "operation.json": operationRaw}
+	got, err := verifyReviewedInertV1Semantic(plan, envelope, members)
+	must(t, err)
+	if got.CatalogProfile != "private-public-source" || len(got.Files) != 0 {
+		t.Fatal("semantic private profile lost")
+	}
+	aliasPlan := plan
+	aliasPlan.ApprovedManifest = bytes.Replace(baseRaw, []byte(`"name":"foo"`), []byte(`"name":"alias"`), 1)
+	if _, err := verifyReviewedInertV1Semantic(aliasPlan, envelope, members); err == nil {
+		t.Fatal("detached private receipt accepted matched alias name")
+	}
+	expected.CatalogProfile = ""
+	without, err := json.Marshal(expected)
+	must(t, err)
+	plan.Receipt, plan.ReceiptSHA, members["receipt.json"] = expected, digest(without), without
+	if _, err := verifyReviewedInertV1Semantic(plan, envelope, members); err == nil {
+		t.Fatal("private manifest accepted after profile erased")
+	}
+	// Recommit the matched alias as the exact local predecessor/postimage;
+	// all operation tree identities rebind, but the requested directory
+	// identity is unchanged and therefore cannot authorize this alias.
+	put(t, filepath.Join(in.root, manifest), aliasPlan.ApprovedManifest)
+	command(t, in.root, "add", manifest)
+	command(t, in.root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "alias fixture")
+	in.base = command(t, in.root, "rev-parse", "HEAD")
+	o.BaseTree = command(t, in.root, "rev-parse", "HEAD^{tree}")
+	o.ResultTree, o.SourceSHA, o.TagObjects[0].SHA = o.BaseTree, in.base, in.base
+	in.out = filepath.Join(filepath.Dir(in.out), "alias-out")
+	writeOp(t, in, o)
+	if _, err := createWithCatalogProfile(in, nil, "private-public-source"); err == nil {
+		t.Fatal("local private receipt accepted matched alias name")
+	}
+	if _, err := os.Stat(in.out); !os.IsNotExist(err) {
+		t.Fatal("alias refusal unexpectedly wrote output")
+	}
+}

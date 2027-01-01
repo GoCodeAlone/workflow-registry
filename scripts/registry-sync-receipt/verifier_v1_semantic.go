@@ -28,7 +28,7 @@ type inertV1SemanticPlan struct {
 // later independent gates. No method here invokes Git, a writer or the network.
 type inertV1SemanticCandidate struct {
 	Status, BaseCommit, BaseTree, OperationTree, ResultTree, DiffDigest string
-	Plugin, Target                                                      string
+	Plugin, Target, CatalogProfile                                      string
 	Files                                                               map[string][]byte
 }
 
@@ -255,6 +255,13 @@ func verifyInertSemantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeRecei
 	if source != o.Source || strings.TrimSuffix(strings.TrimPrefix(source, "https://github.com/"), ".git") != o.Repository {
 		return zero, manifestSemantics
 	}
+	beforeRaw := newRaw
+	if haveManifest {
+		beforeRaw = plan.Before[manifest]
+	}
+	if (review != nil && r.CatalogProfile != "") || !catalogProfileMatches(r.CatalogProfile, r.Plugin, beforeRaw, newRaw) {
+		return zero, manifestSemantics
+	}
 	if haveManifest {
 		old, e := manifestProjection(plan.Before[manifest])
 		if e != nil || old.Version != o.OldVersion || old.Repository != mp.Repository || old.Source != mp.Source {
@@ -271,5 +278,5 @@ func verifyInertSemantic(plan inertV1SemanticPlan, envelope inertV1EnvelopeRecei
 	} else if o.ResultTree == r.BaseTree || r.ResultTree == r.BaseTree || (len(files) == 1 && (r.ResultTree != o.ResultTree || r.DiffDigest != o.DiffDigest)) {
 		return zero, treeCustody
 	}
-	return inertV1SemanticCandidate{Status: r.Status, BaseCommit: r.Base, BaseTree: r.BaseTree, OperationTree: r.OperationTree, ResultTree: r.ResultTree, DiffDigest: r.DiffDigest, Plugin: r.Plugin, Target: r.Target, Files: files}, nil
+	return inertV1SemanticCandidate{Status: r.Status, BaseCommit: r.Base, BaseTree: r.BaseTree, OperationTree: r.OperationTree, ResultTree: r.ResultTree, DiffDigest: r.DiffDigest, Plugin: r.Plugin, Target: r.Target, CatalogProfile: r.CatalogProfile, Files: files}, nil
 }
