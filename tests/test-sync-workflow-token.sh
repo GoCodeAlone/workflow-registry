@@ -159,3 +159,89 @@ check_template other-plugin candidate '' foo fail
 check_template unknown-route unknown '' github fail
 check_template unsigned candidate '' github fail 1
 check_template unrelated-diff candidate '' github fail 0 1
+
+# Explicit private-catalog profile, for an independently confirmed PUBLIC
+# source repository only. The existing generated per-plugin document remains
+# private and its name is absent from the bulk index. No external calls.
+mkdir -p "$scratch/private-base/plugins/foo" "$scratch/private-base/scripts"
+cp scripts/prepare-registry-sync-receipt.sh "$scratch/private-base/scripts/"
+cp "$scratch/repo/scripts/"{validate-manifests,categorize-manifests,validate-templates}.sh "$scratch/private-base/scripts/"
+printf '%s\n' '{"name":"foo","type":"external","private":true,"license":"Proprietary","version":"1.0.0","repository":"https://github.com/org/foo"}' > "$scratch/private-base/plugins/foo/manifest.json"
+cat > "$scratch/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$GH_TOKEN" == mock-read ]]
+case "$*" in
+  'api repos/org/foo --jq .visibility') echo "${MOCK_VISIBILITY:-public}" ;;
+  'api repos/org/foo/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    [[ "${MOCK_UNSIGNED:-0}" == 0 ]] || exit 97
+    printf '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","verification":{"verified":true,"reason":"valid"}}\n' ;;
+  *) exit 97 ;;
+esac
+MOCK
+cat > "$scratch/bin/wfctl" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$*" == 'plugin registry-sync --plugin foo --target-version v1.0.1 --fix --report '* ]]; then
+  [[ "$GH_TOKEN" == mock-read ]]
+  printf '{"schema":"registry-sync-operation.v1","plugin":"foo","tag":"v1.0.1","source_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release":{"immutable":true}}' > "$RUNNER_TEMP/registry-sync-operation.json"
+  jq --argjson private "${MOCK_POST_PRIVATE:-true}" '.version="1.0.1"|.private=$private' plugins/foo/manifest.json > successor.json
+  mv successor.json plugins/foo/manifest.json
+else
+  [[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" ]]
+fi
+MOCK
+cat > "$scratch/private-base/scripts/build-index.sh" <<'MOCK'
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" ]]
+mkdir -p "$REPO_ROOT/v1/plugins/foo"
+cp "$REPO_ROOT/plugins/foo/manifest.json" "$REPO_ROOT/v1/plugins/foo/manifest.json"
+if [[ "${MOCK_LEAK:-0}" == 1 ]]; then
+  printf '[{"name":"foo","version":"0.9.0"}]\n' > "$REPO_ROOT/v1/index.json"
+else
+  printf '[]\n' > "$REPO_ROOT/v1/index.json"
+fi
+MOCK
+cat > "$scratch/bin/go" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -z "${GH_TOKEN+x}" && -z "${GITHUB_TOKEN+x}" && -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" ]]
+[[ "$REGISTRY_CATALOG_PROFILE" == private-public-source ]]
+printf '%s\n' PASS > "$TMPDIR/pure-go-reached"
+MOCK
+chmod +x "$scratch/bin/"*
+check_private_catalog() {
+  local label="$1" profile="$2" visibility="$3" postprivate="$4" leak="$5" unsigned="$6" expected="$7" rc=0
+  local run="$scratch/private-$label-run" repo="$scratch/private-$label-repo"
+  cp -R "$scratch/private-base" "$repo"
+  if [[ "$label" == matched-alias ]]; then
+    jq '.name="alias"' "$repo/plugins/foo/manifest.json" > "$repo/alias.json"
+    mv "$repo/alias.json" "$repo/plugins/foo/manifest.json"
+  fi
+  mkdir -p "$run/registry-sync-schema-validator/node_modules/.bin"
+  cp "$scratch/run/registry-sync-schema-validator/node_modules/.bin/ajv" "$run/registry-sync-schema-validator/node_modules/.bin/ajv"
+  (
+    cd "$repo"
+    env -i PATH="$scratch/bin:$PATH" HOME="$scratch" RUNNER_TEMP="$run" \
+      AJV="$run/registry-sync-schema-validator/node_modules/.bin/ajv" PLUGIN=foo TARGET_VERSION=v1.0.1 \
+      REGISTRY_CATALOG_PROFILE="$profile" MOCK_VISIBILITY="$visibility" MOCK_POST_PRIVATE="$postprivate" MOCK_LEAK="$leak" MOCK_UNSIGNED="$unsigned" \
+      GITHUB_EVENT_NAME=workflow_dispatch GH_TOKEN=mock-read GITHUB_TOKEN=mock-read ACTIONS_ID_TOKEN_REQUEST_TOKEN=mock-runtime \
+      GITHUB_REPOSITORY=GoCodeAlone/workflow-registry GITHUB_REPOSITORY_ID=1163950497 GITHUB_REPOSITORY_OWNER_ID=66024440 \
+      GITHUB_REF=refs/heads/main GITHUB_SHA=fixture GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 GITHUB_WORKFLOW_REF=fixture \
+      bash scripts/prepare-registry-sync-receipt.sh
+  ) > "$run/output" 2>&1 || rc=$?
+  if [[ "$expected" == pass ]]; then
+    [[ "$rc" == 0 && "$(cat "$run/pure-go-reached")" == PASS ]]
+  else
+    [[ "$rc" != 0 && ! -e "$run/pure-go-reached" ]]
+  fi
+  echo "PASS private catalog $label"
+}
+check_private_catalog exact private-public-source public true 0 0 pass
+check_private_catalog default-public public public true 0 0 fail
+check_private_catalog unknown unknown public true 0 0 fail
+check_private_catalog source-private private-public-source private true 0 0 fail
+check_private_catalog flipped-metadata private-public-source public false 0 0 fail
+check_private_catalog bulk-leak private-public-source public true 1 0 fail
+check_private_catalog matched-alias private-public-source public true 0 0 fail
+check_private_catalog unsigned private-public-source public true 0 1 fail

@@ -91,28 +91,29 @@ type fileReceipt struct {
 	Size   int    `json:"size"`
 }
 type receipt struct {
-	Schema        string        `json:"schema"`
-	Status        string        `json:"status"`
-	Repository    string        `json:"repository"`
-	RepoID        string        `json:"repository_id"`
-	OwnerID       string        `json:"repository_owner_id"`
-	Workflow      string        `json:"workflow_ref"`
-	WorkflowBlob  string        `json:"workflow_blob"`
-	RunID         string        `json:"run_id"`
-	Attempt       string        `json:"run_attempt"`
-	Event         string        `json:"event"`
-	Ref           string        `json:"ref"`
-	Base          string        `json:"base_commit"`
-	BaseTree      string        `json:"base_tree"`
-	Generator     string        `json:"generator_version"`
-	GeneratorSHA  string        `json:"generator_sha256"`
-	Plugin        string        `json:"plugin"`
-	Target        string        `json:"target_version"`
-	OperationSHA  string        `json:"operation_sha256"`
-	OperationTree string        `json:"operation_tree"`
-	ResultTree    string        `json:"result_tree"`
-	DiffDigest    string        `json:"diff_digest"`
-	Files         []fileReceipt `json:"files"`
+	Schema         string        `json:"schema"`
+	CatalogProfile string        `json:"catalog_profile,omitempty"`
+	Status         string        `json:"status"`
+	Repository     string        `json:"repository"`
+	RepoID         string        `json:"repository_id"`
+	OwnerID        string        `json:"repository_owner_id"`
+	Workflow       string        `json:"workflow_ref"`
+	WorkflowBlob   string        `json:"workflow_blob"`
+	RunID          string        `json:"run_id"`
+	Attempt        string        `json:"run_attempt"`
+	Event          string        `json:"event"`
+	Ref            string        `json:"ref"`
+	Base           string        `json:"base_commit"`
+	BaseTree       string        `json:"base_tree"`
+	Generator      string        `json:"generator_version"`
+	GeneratorSHA   string        `json:"generator_sha256"`
+	Plugin         string        `json:"plugin"`
+	Target         string        `json:"target_version"`
+	OperationSHA   string        `json:"operation_sha256"`
+	OperationTree  string        `json:"operation_tree"`
+	ResultTree     string        `json:"result_tree"`
+	DiffDigest     string        `json:"diff_digest"`
+	Files          []fileReceipt `json:"files"`
 }
 type input struct {
 	root, report, out, plugin, target, base, run, attempt, repo, repoID, ownerID, ref, event, workflow string
@@ -311,6 +312,71 @@ func manifestProjection(data []byte) (projection, error) {
 	}
 	return p, nil
 }
+
+// Catalog privacy is a distribution rule, not source repository visibility.
+func catalogPrivateFlag(raw []byte) (bool, bool) {
+	v, err := semanticJSON(raw, false)
+	m, ok := v.(map[string]any)
+	if err != nil || !ok {
+		return false, false
+	}
+	for k := range m {
+		if k != "private" && strings.EqualFold(k, "private") {
+			return false, false
+		}
+	}
+	value, found := m["private"]
+	if !found {
+		return false, true
+	}
+	private, ok := value.(bool)
+	return private, ok
+}
+
+func catalogProfileMatches(profile, plugin string, before, after []byte) bool {
+	if profile == privatePublicSourceProfile {
+		return privateCatalogManifestPair(plugin, before, after)
+	}
+	old, oldOK := catalogPrivateFlag(before)
+	next, nextOK := catalogPrivateFlag(after)
+	return profile == "" && oldOK && nextOK && !old && !next
+}
+
+// An exact private release update may change only its version and downloads.
+// All other semantic fields, including license, capabilities and source,
+// must be retained. No public/private reclassification is authorized.
+func privateCatalogManifestPair(plugin string, before, after []byte) bool {
+	read := func(raw []byte) (map[string]any, bool) {
+		v, err := semanticJSON(raw, false)
+		m, ok := v.(map[string]any)
+		if err != nil || !ok {
+			return nil, false
+		}
+		for key := range m {
+			for _, expected := range []string{"name", "type", "private", "license", "repository", "source", "version", "downloads"} {
+				if key != expected && strings.EqualFold(key, expected) {
+					return nil, false
+				}
+			}
+		}
+		name, nameOK := m["name"].(string)
+		license, licenseOK := m["license"].(string)
+		version, versionOK := m["version"].(string)
+		_, downloadsOK := m["downloads"].([]any)
+		if !nameOK || name != plugin || !pluginRE.MatchString(name) || !licenseOK || license == "" ||
+			!versionOK || !versionRE.MatchString("v"+version) || !downloadsOK ||
+			m["type"] != "external" || m["private"] != true {
+			return nil, false
+		}
+		delete(m, "version")
+		delete(m, "downloads")
+		return m, true
+	}
+	old, oldOK := read(before)
+	next, nextOK := read(after)
+	return oldOK && nextOK && reflect.DeepEqual(old, next)
+}
+
 func gitEnvironment(path string, index string) []string {
 	env := []string{"PATH=" + path, "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_OPTIONAL_LOCKS=0"}
 	if index != "" {
@@ -358,6 +424,21 @@ func createReviewedV2(in input, review reviewedV2) (receipt, error) {
 }
 
 func createWithReview(in input, review *reviewedV2) (receipt, error) {
+	return createWithCatalogProfile(in, review, "")
+}
+
+const privatePublicSourceProfile = "private-public-source"
+
+// The private profile is explicit and only changes distribution custody.
+// Public source visibility and signed tag/source are observed by the owning
+// workflow; this local verifier does not manufacture remote authority.
+func createWithCatalogProfile(in input, review *reviewedV2, profile string) (receipt, error) {
+	if profile == "public" {
+		profile = ""
+	}
+	if (profile != "" && profile != privatePublicSourceProfile) || (review != nil && profile != "") {
+		return receipt{}, errors.New("invalid catalog profile")
+	}
 	r := receipt{Files: []fileReceipt{}}
 	fail := func(reason string) (receipt, error) { return receipt{}, errors.New(reason) }
 	if in.repo != repoName || in.repoID != repoID || in.ownerID != ownerID || in.ref != "refs/heads/main" || in.event != "workflow_dispatch" || in.workflow != repoName+"/"+workflowPath+"@refs/heads/main" || !oidRE.MatchString(in.base) || !decimalRE.MatchString(in.run) || !decimalRE.MatchString(in.attempt) || !pluginRE.MatchString(in.plugin) || !versionRE.MatchString(in.target) {
@@ -489,6 +570,9 @@ func createWithReview(in input, review *reviewedV2) (receipt, error) {
 			if review != nil && !review.matchesManifest(baseData, b) {
 				return fail("unapproved registry manifest")
 			}
+			if !catalogProfileMatches(profile, in.plugin, baseData, b) {
+				return fail("catalog distribution or metadata drift")
+			}
 			old, oldErr := manifestProjection(baseData)
 			new, newErr := manifestProjection(b)
 			if oldErr != nil || newErr != nil || old.Version != o.OldVersion || new.Version != o.NewVersion || old.Repository != new.Repository || old.Source != new.Source {
@@ -526,6 +610,7 @@ func createWithReview(in input, review *reviewedV2) (receipt, error) {
 	}
 	slices.SortFunc(r.Files, func(a, b fileReceipt) int { return strings.Compare(a.Path, b.Path) })
 	r.Schema = "registry-sync-custody.v1"
+	r.CatalogProfile = profile
 	r.Status = "inert-proposal"
 	if len(r.Files) == 0 {
 		r.Status = "inert-no-change"
@@ -580,10 +665,15 @@ func main() {
 	}
 	in := input{os.Args[1], os.Args[2], os.Args[3], os.Args[4], os.Args[5], os.Getenv("GITHUB_SHA"), os.Getenv("GITHUB_RUN_ID"), os.Getenv("GITHUB_RUN_ATTEMPT"), os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_REPOSITORY_ID"), os.Getenv("GITHUB_REPOSITORY_OWNER_ID"), os.Getenv("GITHUB_REF"), os.Getenv("GITHUB_EVENT_NAME"), os.Getenv("GITHUB_WORKFLOW_REF")}
 	var e error
+	profile := os.Getenv("REGISTRY_CATALOG_PROFILE")
 	if len(os.Args) == 7 {
+		if profile != "" && profile != "public" {
+			fmt.Fprintln(os.Stderr, "registry custody: incompatible catalog profile")
+			os.Exit(1)
+		}
 		_, e = createFromReviewedV2Pins(in, os.Args[6])
 	} else {
-		_, e = create(in)
+		_, e = createWithCatalogProfile(in, nil, profile)
 	}
 	if e != nil {
 		fmt.Fprintln(os.Stderr, "registry custody: "+e.Error())

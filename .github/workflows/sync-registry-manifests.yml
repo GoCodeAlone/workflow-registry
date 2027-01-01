@@ -14,6 +14,12 @@ on:
         description: 'Exact stable vM.m.p for inert public-plugin receipt only; no PR or publication'
         required: false
         default: ''
+      catalog_profile:
+        description: 'Explicit catalog distribution profile; private requires a public source and remains absent from the bulk index'
+        type: choice
+        required: false
+        default: 'public'
+        options: ['public', 'private-public-source']
       template_v2_mode:
         description: 'Registered public template route: candidate (unreviewed) or reviewed (explicit independent pins)'
         type: choice
@@ -30,7 +36,7 @@ permissions:
 
 jobs:
   sync:
-    if: github.ref == 'refs/heads/main' && github.repository == 'GoCodeAlone/workflow-registry' && !inputs.target_version && (github.event_name != 'workflow_dispatch' || (inputs.template_v2_mode == 'off' && !inputs.reviewed_v2_pins))
+    if: github.ref == 'refs/heads/main' && github.repository == 'GoCodeAlone/workflow-registry' && !inputs.target_version && (github.event_name != 'workflow_dispatch' || (inputs.template_v2_mode == 'off' && !inputs.reviewed_v2_pins && inputs.catalog_profile == 'public'))
     runs-on: ubuntu-latest
     concurrency:
       group: registry-sync-readonly
@@ -223,7 +229,7 @@ jobs:
           echo 'Independent review of the exact PR and successful Registry validation are required before merge.'
 
   inert-receipt:
-    if: github.ref == 'refs/heads/main' && github.repository == 'GoCodeAlone/workflow-registry' && github.event_name == 'workflow_dispatch' && (inputs.target_version != '' || inputs.template_v2_mode != 'off' || inputs.reviewed_v2_pins != '')
+    if: github.ref == 'refs/heads/main' && github.repository == 'GoCodeAlone/workflow-registry' && github.event_name == 'workflow_dispatch' && (inputs.target_version != '' || inputs.template_v2_mode != 'off' || inputs.reviewed_v2_pins != '' || inputs.catalog_profile != 'public')
     runs-on: ubuntu-latest
     concurrency:
       group: registry-sync-readonly
@@ -255,6 +261,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PLUGIN: ${{ inputs.plugin }}
           TARGET_VERSION: ${{ inputs.target_version }}
+          REGISTRY_CATALOG_PROFILE: ${{ inputs.catalog_profile }}
           REGISTRY_TEMPLATE_V2_MODE: ${{ inputs.template_v2_mode }}
           REVIEWED_V2_PINS: ${{ inputs.reviewed_v2_pins }}
         run: bash scripts/prepare-registry-sync-receipt.sh

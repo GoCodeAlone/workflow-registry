@@ -4,6 +4,12 @@ set -euo pipefail
 [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$PLUGIN" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$ &&
   "$TARGET_VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 mode="${REGISTRY_TEMPLATE_V2_MODE:-off}"
+profile="${REGISTRY_CATALOG_PROFILE:-public}"
+case "$profile" in
+  public) ;;
+  private-public-source) [[ "$mode" == off ]] ;;
+  *) echo '::error::Unknown catalog profile' >&2; exit 1 ;;
+esac
 pins_json="${REVIEWED_V2_PINS:-}"
 unset REVIEWED_V2_PINS
 case "$mode" in
@@ -14,7 +20,11 @@ case "$mode" in
 esac
 manifest="plugins/$PLUGIN/manifest.json"
 [[ -f "$manifest" && ! -L "$manifest" && ! -L "plugins/$PLUGIN" && ! -L plugins ]]
-jq -e '.type == "external" and (.private // false) == false' "$manifest" >/dev/null
+if [[ "$profile" == private-public-source ]]; then
+  jq -e --arg plugin "$PLUGIN" '.type == "external" and .private == true and .name == $plugin' "$manifest" >/dev/null
+else
+  jq -e '.type == "external" and (.private // false) == false' "$manifest" >/dev/null
+fi
 repo="$(jq -er '.repository // .source' "$manifest")"
 [[ "$repo" =~ ^https://github.com/[A-Za-z0-9_-]+/[A-Za-z0-9._-]+$ ]]
 repo="${repo#https://github.com/}"; repo="${repo%.git}"
@@ -35,6 +45,14 @@ out="$RUNNER_TEMP/registry-sync-custody"
 if [[ "$mode" == off ]]; then
   if ! wfctl plugin registry-sync --plugin "$PLUGIN" --target-version "$TARGET_VERSION" --fix --report "$operation" --registry-dir . >/dev/null 2>&1; then
     echo '::error::Exact immutable release report unavailable' >&2; exit 1
+  fi
+  if [[ "$profile" == private-public-source ]]; then
+    source_sha="$(jq -er --arg plugin "$PLUGIN" --arg target "$TARGET_VERSION" 'select(.schema == "registry-sync-operation.v1" and .plugin == $plugin and .tag == $target and .release.immutable == true) | .source_sha' "$operation")"
+    [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+    if ! gh api "repos/$repo/git/commits/$source_sha" 2>/dev/null | jq -e --arg sha "$source_sha" '.sha == $sha and .verification.verified == true and .verification.reason == "valid"' >/dev/null; then
+      echo '::error::Exact private-catalog public source signature unavailable' >&2; exit 1
+    fi
+    jq -e --arg plugin "$PLUGIN" '.type == "external" and .private == true and .name == $plugin' "$manifest" >/dev/null
   fi
 else
   if ! env -u GH_TOKEN -u GITHUB_TOKEN wfctl plugin registry-sync --template-source-v2 --plugin "$PLUGIN" --target-version "$TARGET_VERSION" --fix --report "$operation" --registry-dir . >/dev/null 2>&1; then
@@ -63,8 +81,14 @@ projection="$(mktemp -d "$RUNNER_TEMP/registry-sync-projection.XXXXXXXX")"
 trap 'rm -rf -- "$projection"' EXIT
 cp -R plugins "$projection/plugins"
 if ! REPO_ROOT="$projection" bash scripts/build-index.sh >/dev/null 2>&1 ||
-   ! cmp -s "$manifest" "$projection/v1/plugins/$PLUGIN/manifest.json" ||
-   ! jq -e --arg plugin "$(jq -er '.name' "$manifest")" --arg version "${TARGET_VERSION#v}" 'map(select(.name == $plugin and .version == $version))|length == 1' "$projection/v1/index.json" >/dev/null; then
+   ! cmp -s "$manifest" "$projection/v1/plugins/$PLUGIN/manifest.json"; then
+  echo '::error::Registry projection verification failed; no receipt' >&2; exit 1
+fi
+if [[ "$profile" == private-public-source ]]; then
+  # No version of this name may appear in the bulk index.
+  jq -e --arg plugin "$PLUGIN" '(. | type) == "array" and (map(select(.name == $plugin)) | length == 0)' "$projection/v1/index.json" >/dev/null
+  jq -e --arg plugin "$PLUGIN" --arg version "${TARGET_VERSION#v}" '.private == true and .name == $plugin and .version == $version' "$manifest" >/dev/null
+elif ! jq -e --arg plugin "$(jq -er '.name' "$manifest")" --arg version "${TARGET_VERSION#v}" 'map(select(.name == $plugin and .version == $version))|length == 1' "$projection/v1/index.json" >/dev/null; then
   echo '::error::Registry projection verification failed; no receipt' >&2; exit 1
 fi
 if [[ "$mode" == candidate ]]; then
@@ -101,4 +125,5 @@ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$RUNNER_TEMP" GOWORK=off GO111MODULE=of
   GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
   GITHUB_REPOSITORY_OWNER_ID="$GITHUB_REPOSITORY_OWNER_ID" GITHUB_REF="$GITHUB_REF" \
   GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+  REGISTRY_CATALOG_PROFILE="$profile" \
   go run ./scripts/registry-sync-receipt . "$operation" "$out" "$PLUGIN" "$TARGET_VERSION" "${pin_args[@]}"
