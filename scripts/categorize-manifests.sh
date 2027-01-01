@@ -107,7 +107,6 @@ declare -A CATEGORY_MAP=(
   [workflow-plugin-migrations]="data"
   [workflow-plugin-platform]="infrastructure"
   [workflow-plugin-product-capture]="core"
-  [workflow-plugin-supply-chain]="security"
   [ws-auth]="messaging"
 )
 

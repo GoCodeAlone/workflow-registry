@@ -601,6 +601,38 @@ if [[ "${api_calls}" != "4" ]]; then
   fail "expected four paginated gh api calls for three upstream repos, got ${api_calls}"
 fi
 
+# A new Pages build starts from the current manifest set, not old generated
+# data. The previous synthetic entry is present in all three outputs above;
+# remove it from a second fresh source tree and render the full Pages pipeline.
+for output in "${tmp}/v1" "${tmp}/public" "${tmp}/public/v1"; do
+  for file in manifest.json versions.json latest.json; do
+    test -f "${output}/plugins/plugin-alpha/${file}" || fail "prior fixture output missing"
+  done
+done
+fresh="${tmp}/catalog-after-removal"
+mkdir -p "${fresh}/plugins"
+cp -R "${tmp}/plugins/plugin-alpha" "${tmp}/plugins/plugin-beta" "${fresh}/plugins/"
+rm -- "${fresh}/plugins/plugin-alpha/manifest.json"
+rmdir "${fresh}/plugins/plugin-alpha"
+fresh_calls="${fresh}/gh-api-calls"
+: > "${fresh_calls}"
+REPO_ROOT="${fresh}" bash "${tmp}/scripts/build-index.sh" >/dev/null
+GH_FIXTURE_MODE=success GH_CALLS_FILE="${fresh_calls}" REAL_CP="${real_cp}" \
+  PATH="${tmp}/bin:${PATH}" REPO_ROOT="${fresh}" \
+  bash "${tmp}/scripts/build-versions.sh" >/dev/null
+REPO_ROOT="${fresh}" bash "${tmp}/scripts/prepare-pages-artifact.sh" >/dev/null
+for output in "${fresh}/v1" "${fresh}/public" "${fresh}/public/v1"; do
+  assert_jq_file "only surviving catalog entry rendered" "${output}/index.json" \
+    'map(.name)' '["plugin-beta"]'
+  [[ ! -e "${output}/plugins/plugin-alpha" && ! -L "${output}/plugins/plugin-alpha" ]] || \
+    fail "removed catalog entry still rendered a per-plugin artifact"
+  for file in manifest.json versions.json latest.json; do
+    cmp --silent "${tmp}/v1/plugins/plugin-beta/${file}" "${output}/plugins/plugin-beta/${file}" || \
+      fail "surviving catalog entry output changed"
+  done
+done
+[[ "$(wc -l < "${fresh_calls}" | tr -d ' ')" == 2 ]] || fail "unexpected release request count after removal"
+
 # Exercise the full-plugin role through the real builder and Pages mirrors.
 PYTHONDONTWRITEBYTECODE=1 python3 -B "${SCRIPT_DIR}/test-build-versions-github.py"
 
