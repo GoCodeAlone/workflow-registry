@@ -667,11 +667,7 @@ func main() {
 	var e error
 	profile := os.Getenv("REGISTRY_CATALOG_PROFILE")
 	if len(os.Args) == 7 {
-		if profile != "" && profile != "public" {
-			fmt.Fprintln(os.Stderr, "registry custody: incompatible catalog profile")
-			os.Exit(1)
-		}
-		_, e = createFromReviewedV2Pins(in, os.Args[6])
+		_, e = createFromReviewedV2PinsWithProfile(in, os.Args[6], profile)
 	} else {
 		_, e = createWithCatalogProfile(in, nil, profile)
 	}
@@ -763,6 +759,9 @@ type reviewedV2 struct {
 const templateGeneratorVersion = "v0.100.0"
 const templateGeneratorSHA = "sha256:4b853391c744a652f71386d47a4ca47603fb376b990f50c2a5c13da54a63e3a4"
 
+const privateTemplateGeneratorVersion = "v0.101.2"
+const privateTemplateGeneratorSHA = "sha256:b056b9eb1f8a0f75dca7f8037e5337c81fc806281e9da235544251d929afdead"
+
 type reviewedV2Pins struct {
 	Schema     string     `json:"schema"`
 	BaseCommit string     `json:"base_commit"`
@@ -772,12 +771,30 @@ type reviewedV2Pins struct {
 // Only the independently reviewed workflow input may supply authority.
 // Neither the operation report nor candidate archive is a pin source.
 func createFromReviewedV2Pins(in input, path string) (receipt, error) {
+	return createFromReviewedV2PinsWithProfile(in, path, "")
+}
+
+func createFromReviewedV2PinsWithProfile(in input, path, profile string) (receipt, error) {
+	if profile == "public" {
+		profile = ""
+	}
 	var p reviewedV2Pins
 	raw, err := readBounded(path)
 	if err != nil || !strictSemanticRecord(raw, &p, true) ||
 		p.Schema != "registry-sync-reviewed-v2-pins.v1" || p.BaseCommit != in.base ||
-		in.plugin != "github" || p.Review.Generator != templateGeneratorVersion ||
-		p.Review.GeneratorSHA != templateGeneratorSHA || p.Review.Expected.Tag != in.target {
+		p.Review.Expected.Plugin != in.plugin || p.Review.Expected.Tag != in.target ||
+		p.Review.Expected.CatalogProfile != profile {
+		return receipt{}, errors.New("invalid independent reviewed v2 pins")
+	}
+	role, registered := p.Review.Expected.registeredRole()
+	if !registered {
+		return receipt{}, errors.New("invalid independent reviewed v2 pins")
+	}
+	version, sha := templateGeneratorVersion, templateGeneratorSHA
+	if role.profile == privatePublicSourceProfile {
+		version, sha = privateTemplateGeneratorVersion, privateTemplateGeneratorSHA
+	}
+	if p.Review.Generator != version || p.Review.GeneratorSHA != sha {
 		return receipt{}, errors.New("invalid independent reviewed v2 pins")
 	}
 	return createReviewedV2(in, p.Review)

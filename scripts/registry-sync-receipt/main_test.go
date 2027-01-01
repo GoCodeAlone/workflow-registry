@@ -818,7 +818,7 @@ func TestReviewedPrivateTemplateV2Custody(t *testing.T) {
 }
 
 func TestReviewedPrivateTemplateV2RefusesReboundScope(t *testing.T) {
-	for _, mode := range []string{"profile", "role", "stamp", "private", "license", "capabilities", "tree", "public-receipt", "production-pin-held"} {
+	for _, mode := range []string{"profile", "role", "stamp", "private", "license", "capabilities", "tree", "public-receipt", "wrong-public-generator"} {
 		t.Run(mode, func(t *testing.T) {
 			f := newTrial342V2(t, "private-manifest-only")
 			v := f.review.Expected
@@ -854,15 +854,15 @@ func TestReviewedPrivateTemplateV2RefusesReboundScope(t *testing.T) {
 					t.Fatal("private operation admitted with a public profile")
 				}
 				return
-			case "production-pin-held":
+			case "wrong-public-generator":
 				pins := reviewedV2Pins{Schema: "registry-sync-reviewed-v2-pins.v1", BaseCommit: f.in.base, Review: f.review}
 				pins.Review.Generator, pins.Review.GeneratorSHA = templateGeneratorVersion, templateGeneratorSHA
 				data, err := json.Marshal(pins)
 				must(t, err)
 				path := filepath.Join(t.TempDir(), "pins.json")
 				put(t, path, data)
-				if _, err := createFromReviewedV2Pins(f.in, path); err == nil {
-					t.Fatal("private template enabled before exact successor release pin")
+				if _, err := createFromReviewedV2PinsWithProfile(f.in, path, privatePublicSourceProfile); err == nil {
+					t.Fatal("private template admitted the public generator pin")
 				}
 				return
 			}
@@ -873,6 +873,63 @@ func TestReviewedPrivateTemplateV2RefusesReboundScope(t *testing.T) {
 			}
 			if _, err := os.Stat(f.in.out); !os.IsNotExist(err) {
 				t.Fatal("unexpected private custody output")
+			}
+		})
+	}
+}
+
+func TestReviewedPrivateTemplateV2ProductionPins(t *testing.T) {
+	for _, name := range []string{"exact", "no-change", "missing-profile", "public-profile", "unknown-profile", "wrong-generator", "wrong-binary", "wrong-base", "wrong-target", "wrong-plugin", "wrong-role", "wrong-profile", "unsigned"} {
+		t.Run(name, func(t *testing.T) {
+			variant := "private-manifest-only"
+			if name == "no-change" {
+				variant = "private-no-change"
+			}
+			f := newTrial342V2(t, variant)
+			profile := privatePublicSourceProfile
+			p := reviewedV2Pins{Schema: "registry-sync-reviewed-v2-pins.v1", BaseCommit: f.in.base, Review: f.review}
+			p.Review.Generator, p.Review.GeneratorSHA = privateTemplateGeneratorVersion, privateTemplateGeneratorSHA
+			switch name {
+			case "missing-profile":
+				profile = ""
+			case "public-profile":
+				profile = "public"
+			case "unknown-profile":
+				profile = "unknown"
+			case "wrong-generator":
+				p.Review.Generator = templateGeneratorVersion
+			case "wrong-binary":
+				p.Review.GeneratorSHA = templateGeneratorSHA
+			case "wrong-base":
+				p.BaseCommit = strings.Repeat("c", 40)
+			case "wrong-target":
+				p.Review.Expected.Tag = "v1.2.1"
+			case "wrong-plugin":
+				f.in.plugin = "github"
+			case "wrong-role":
+				p.Review.Expected.Artifact = "workflow-plugin-other"
+			case "wrong-profile":
+				p.Review.Expected.CatalogProfile = ""
+			case "unsigned":
+				p.Review.Verified = false
+			}
+			raw, err := json.Marshal(p)
+			must(t, err)
+			path := filepath.Join(t.TempDir(), "pins.json")
+			put(t, path, raw)
+			got, err := createFromReviewedV2PinsWithProfile(f.in, path, profile)
+			if name == "exact" || name == "no-change" {
+				must(t, err)
+				if got.Generator != privateTemplateGeneratorVersion || got.GeneratorSHA != privateTemplateGeneratorSHA || got.CatalogProfile != privatePublicSourceProfile || got.Plugin != f.in.plugin || got.Target != f.in.target {
+					t.Fatal("wrong production private generator, profile or identity")
+				}
+			} else {
+				if err == nil || !reflect.DeepEqual(got, receipt{}) {
+					t.Fatal("unapproved private pins produced custody")
+				}
+				if _, err := os.Stat(f.in.out); !os.IsNotExist(err) {
+					t.Fatal("unexpected private output")
+				}
 			}
 		})
 	}
