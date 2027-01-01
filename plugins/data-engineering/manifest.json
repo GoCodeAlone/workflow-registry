@@ -1,17 +1,54 @@
 {
-  "name": "data-engineering",
-  "version": "0.3.3",
+  "assets": {
+    "config": false,
+    "ui": false
+  },
   "author": "GoCodeAlone",
+  "capabilities": {
+    "configProvider": false,
+    "moduleTypes": [
+      "cdc.source"
+    ],
+    "stepTypes": [
+      "step.cdc_start"
+    ],
+    "triggerTypes": []
+  },
+  "category": "data",
+  "dependencies": [
+    {
+      "minVersion": "1.0.0",
+      "name": "bento"
+    }
+  ],
   "description": "Data engineering: CDC, lakehouse (Iceberg), time-series (InfluxDB/TimescaleDB/ClickHouse/QuestDB/Druid), graph (Neo4j), data quality, migrations, catalog (DataHub/OpenMetadata)",
-  "source": "github.com/GoCodeAlone/workflow-plugin-data-engineering",
-  "path": "cmd/workflow-plugin-data-engineering",
-  "type": "external",
-  "tier": "core",
-  "license": "MIT",
-  "private": false,
-  "minEngineVersion": "0.51.7",
+  "downloads": [
+    {
+      "arch": "amd64",
+      "os": "darwin",
+      "sha256": "fc475cd547cc11c65a29545d71233fc398223e06ce0a4afd7524bcc7ab1a947e",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.4.0/workflow-plugin-data-engineering-darwin-amd64.tar.gz"
+    },
+    {
+      "arch": "arm64",
+      "os": "darwin",
+      "sha256": "7d78afca9d6d00d70040911014e8b41986ed94edb435732bfbc3d66a45801748",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.4.0/workflow-plugin-data-engineering-darwin-arm64.tar.gz"
+    },
+    {
+      "arch": "amd64",
+      "os": "linux",
+      "sha256": "1684209e883587a8af416a13bdc5fd515a254b2f1f12a39be9559227d06e8423",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.4.0/workflow-plugin-data-engineering-linux-amd64.tar.gz"
+    },
+    {
+      "arch": "arm64",
+      "os": "linux",
+      "sha256": "e1c6c27c9ae948d6b6f76560400b8b9e95af12e79b9a2aa424d27fdcb6c69581",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.4.0/workflow-plugin-data-engineering-linux-arm64.tar.gz"
+    }
+  ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering",
-  "repository": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering",
   "keywords": [
     "cdc",
     "lakehouse",
@@ -34,52 +71,15 @@
     "data-contract",
     "multi-tenancy"
   ],
-  "dependencies": [
-    {
-      "name": "bento",
-      "minVersion": "1.0.0"
-    }
-  ],
-  "capabilities": {
-    "configProvider": false,
-    "moduleTypes": [
-      "cdc.source"
-    ],
-    "stepTypes": [
-      "step.cdc_start"
-    ],
-    "triggerTypes": []
-  },
-  "assets": {
-    "ui": false,
-    "config": false
-  },
-  "downloads": [
-    {
-      "arch": "amd64",
-      "os": "darwin",
-      "sha256": "bd245004131a5274a8d1e3f1f02fbb3c421ad32da19c98f550d89253203a14ec",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.3.3/workflow-plugin-data-engineering-darwin-amd64.tar.gz"
-    },
-    {
-      "arch": "arm64",
-      "os": "darwin",
-      "sha256": "f996441c875491987df8cc0d4952a9a8405ecb936125d8d06d003e486d8bdefc",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.3.3/workflow-plugin-data-engineering-darwin-arm64.tar.gz"
-    },
-    {
-      "arch": "amd64",
-      "os": "linux",
-      "sha256": "06bb891911be22423cbc9f530a7209b625f8197851165659d49f226d25c204b5",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.3.3/workflow-plugin-data-engineering-linux-amd64.tar.gz"
-    },
-    {
-      "arch": "arm64",
-      "os": "linux",
-      "sha256": "5ad18c47ba66dc3da006349175aae44227dc098cd2d6a70faae02b9ebd6e55c2",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering/releases/download/v0.3.3/workflow-plugin-data-engineering-linux-arm64.tar.gz"
-    }
-  ],
+  "license": "MIT",
+  "minEngineVersion": "0.51.7",
+  "name": "data-engineering",
+  "path": "cmd/workflow-plugin-data-engineering",
+  "private": false,
+  "repository": "https://github.com/GoCodeAlone/workflow-plugin-data-engineering",
+  "source": "github.com/GoCodeAlone/workflow-plugin-data-engineering",
   "status": "experimental",
-  "category": "data"
+  "tier": "core",
+  "type": "external",
+  "version": "0.4.0"
 }
