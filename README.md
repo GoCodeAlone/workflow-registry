@@ -140,7 +140,6 @@ These plugins are maintained by GoCodeAlone as core platform capabilities, but a
 | [workflow-plugin-erp](./plugins/workflow-plugin-erp/manifest.json) | Enterprise ERP integration via OData v4 with SAP adapter |
 | [workflow-plugin-payments](./plugins/workflow-plugin-payments/manifest.json) | Multi-provider payment processing plugin (Stripe, PayPal) |
 | [workflow-plugin-sso](./plugins/workflow-plugin-sso/manifest.json) | Enterprise SSO via OpenID Connect with multi-provider support |
-| [workflow-plugin-supply-chain](./plugins/workflow-plugin-supply-chain/manifest.json) | Supply chain security: SBOM generation, keyless signing, SLSA provenance, vulnerability scanning, and wfctl CLI extensions |
 | [workflow-plugin-tofu](./plugins/workflow-plugin-tofu/manifest.json) | OpenTofu/Terraform adapter: HCL generation from abstract infra specs, plan/apply execution, and state import/export |
 | [workflow-plugin-vectorstore](./plugins/workflow-plugin-vectorstore/manifest.json) | Vector database integration for RAG pipelines with Pinecone support |
 | [workflow-plugin-websocket](./plugins/workflow-plugin-websocket/manifest.json) | General-purpose WebSocket support — rooms, broadcast, send, close |
