@@ -420,7 +420,7 @@ func create(in input) (receipt, error) {
 
 // Inert only. The existing positional entry cannot select this path.
 func createReviewedV2(in input, review reviewedV2) (receipt, error) {
-	return createWithReview(in, &review)
+	return createWithCatalogProfile(in, &review, review.Expected.CatalogProfile)
 }
 
 func createWithReview(in input, review *reviewedV2) (receipt, error) {
@@ -436,7 +436,7 @@ func createWithCatalogProfile(in input, review *reviewedV2, profile string) (rec
 	if profile == "public" {
 		profile = ""
 	}
-	if (profile != "" && profile != privatePublicSourceProfile) || (review != nil && profile != "") {
+	if (profile != "" && profile != privatePublicSourceProfile) || (review != nil && profile != review.Expected.CatalogProfile) {
 		return receipt{}, errors.New("invalid catalog profile")
 	}
 	r := receipt{Files: []fileReceipt{}}
@@ -689,6 +689,7 @@ type operationV2 struct {
 	Artifact       string        `json:"artifact"`
 	MetadataFile   string        `json:"metadata_file"`
 	Selected       []selectionV2 `json:"selected"`
+	CatalogProfile string        `json:"catalog_profile,omitempty"`
 	ManifestDigest string        `json:"manifest_digest"`
 }
 
@@ -704,10 +705,41 @@ type selectionV2 struct {
 }
 
 const (
-	v2Manifest = "plugins/github/manifest.json"
-	v2Repo     = "GoCodeAlone/workflow-plugin-github"
-	v2Origin   = "https://github.com/" + v2Repo
+	v2Repo = "GoCodeAlone/workflow-plugin-github"
 )
+
+// The registered role is closed and matches the Workflow owner operation.
+// Existing public GitHub role retains its original unversioned archive names.
+// The versioned private-catalog role has no standalone CLI archive.
+type templateV2Role struct {
+	plugin, repo, artifact, profile string
+	versioned                       bool
+}
+
+func (v operationV2) registeredRole() (templateV2Role, bool) {
+	var role templateV2Role
+	switch v.Plugin {
+	case "github":
+		role = templateV2Role{plugin: "github", repo: v2Repo, artifact: "workflow-plugin-github"}
+	case "workflow-plugin-agent":
+		role = templateV2Role{plugin: "workflow-plugin-agent", repo: "GoCodeAlone/workflow-plugin-agent", artifact: "workflow-plugin-agent", profile: privatePublicSourceProfile, versioned: true}
+	default:
+		return role, false
+	}
+	return role, v.Repository == role.repo && v.Source == "https://github.com/"+role.repo &&
+		v.Artifact == role.artifact && v.MetadataFile == "plugin.json" && v.CatalogProfile == role.profile
+}
+
+func (r templateV2Role) origin() string {
+	return "https://github.com/" + r.repo
+}
+
+func (r templateV2Role) archiveName(version, goos, arch string) string {
+	if r.versioned {
+		return r.artifact + "_" + version + "_" + goos + "_" + arch + ".tar.gz"
+	}
+	return r.artifact + "-" + goos + "-" + arch + ".tar.gz"
+}
 
 // Trusted inputs supplied independently of the candidate. The reviewer
 // pins a qualified generator, signed peeled commit observation, complete
@@ -723,7 +755,7 @@ type reviewedV2 struct {
 	Expected         operationV2 `json:"expected"`
 	BaseTree         string      `json:"base_tree"`
 	BaseBlob         string      `json:"base_blob"`
-	Trees            [3][]byte   `json:"trees"` // raw root, plugins and plugins/github
+	Trees            [3][]byte   `json:"trees"` // raw root, plugins and exact registered catalog
 	BaseManifest     []byte      `json:"base_manifest"`
 	ApprovedManifest []byte      `json:"approved_manifest"`
 }
@@ -767,11 +799,11 @@ func decodeReviewedV2(raw []byte, review reviewedV2) (operation, error) {
 	if err != nil || encoder.Encode(value) != nil || !bytes.Equal(bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), raw) {
 		return operation{}, invalid
 	}
-	if !versionRE.MatchString(review.Generator) || review.Generator == generatorVersion ||
+	_, registered := v.registeredRole()
+	if !registered || !versionRE.MatchString(review.Generator) || review.Generator == generatorVersion ||
 		!shaRE.MatchString(review.GeneratorSHA) || review.GeneratorSHA == "sha256:"+generatorSHA ||
 		!review.Verified || review.Reason != "valid" || review.SourceSHA != v.SourceSHA ||
-		v.Plugin != "github" || v.Repository != v2Repo || v.Source != v2Origin || !versionRE.MatchString(v.Tag) || v.Tag == "v0.0.0" ||
-		v.Artifact != "workflow-plugin-github" || v.MetadataFile != "plugin.json" ||
+		!versionRE.MatchString(v.Tag) || v.Tag == "v0.0.0" ||
 		v.BaseTree != review.BaseTree || !shaRE.MatchString(v.ManifestDigest) || !v.validSelection() {
 		return operation{}, invalid
 	}
@@ -788,7 +820,8 @@ func positiveV2(s string) bool {
 // Called only after validOperationEvidence has checked the Registry's
 // independent 128-entry bounds, tag chain, ordering and unique IDs.
 func (v operationV2) validSelection() bool {
-	if len(v.Selected) != 6 || !positiveV2(v.Release.ID) {
+	role, registered := v.registeredRole()
+	if !registered || len(v.Selected) != 6 || !positiveV2(v.Release.ID) {
 		return false
 	}
 	sums := make(map[string]string)
@@ -800,7 +833,7 @@ func (v operationV2) validSelection() bool {
 	for _, a := range v.Assets {
 		key := strings.ToLower(a.Name)
 		if seen[key] || !positiveV2(a.ID) || !positiveV2(a.Size) ||
-			a.URL != v2Origin+"/releases/download/"+v.Tag+"/"+a.Name ||
+			a.URL != role.origin()+"/releases/download/"+v.Tag+"/"+a.Name ||
 			(platformV2.MatchString(a.Name) && sums[a.Name] == "") {
 			return false
 		}
@@ -813,14 +846,16 @@ func (v operationV2) validSelection() bool {
 		return false
 	}
 	for i, platform := range []string{"darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64", "windows-amd64", "windows-arm64"} {
-		// This reviewed release also has six standalone CLI archives.
-		// Their metadata and sums are required but never selected.
-		if _, ok := assets["github-"+platform+".tar.gz"]; !ok {
-			return false
+		// The public GitHub release has six standalone CLI siblings.
+		// Their metadata and sums remain required, but never selected.
+		if !role.versioned {
+			if _, ok := assets["github-"+platform+".tar.gz"]; !ok {
+				return false
+			}
 		}
-		name := "workflow-plugin-github-" + platform + ".tar.gz"
-		p, a := v.Selected[i], assets[name]
 		goos, arch, _ := strings.Cut(platform, "-")
+		name := role.archiveName(v.NewVersion, goos, arch)
+		p, a := v.Selected[i], assets[name]
 		size, err := strconv.ParseInt(a.Size, 10, 64)
 		if err != nil || size > 64<<20 || p.Name != name || p.OS != goos || p.Arch != arch ||
 			p.ID != a.ID || p.Size != a.Size || p.SourceDigest != v.SourceDigest ||
@@ -851,10 +886,10 @@ func validManifestValueV2(value any) bool {
 	return true
 }
 
-func manifestV2(raw []byte) (map[string]any, bool) {
+func manifestV2ForRole(raw []byte, role templateV2Role) (map[string]any, bool) {
 	value, err := semanticJSON(raw, false)
 	m, ok := value.(map[string]any)
-	if err != nil || !ok || !validManifestValueV2(m) || m["name"] != "github" || m["type"] != "external" || m["repository"] != v2Origin {
+	if err != nil || !ok || !validManifestValueV2(m) || m["name"] != role.plugin || m["type"] != "external" || m["repository"] != role.origin() {
 		return nil, false
 	}
 	for key := range m {
@@ -865,14 +900,20 @@ func manifestV2(raw []byte) (map[string]any, bool) {
 			}
 		}
 	}
-	if private, exists := m["private"]; exists && private != false {
+	private, exists := m["private"]
+	if role.profile == privatePublicSourceProfile {
+		license, ok := m["license"].(string)
+		if !exists || private != true || !ok || license == "" {
+			return nil, false
+		}
+	} else if exists && private != false {
 		return nil, false
 	}
 	// Both fields exist in the reviewed catalog. The secondary spelling
 	// may differ from repository but must identify the same exact source.
 	s, ok := m["source"].(string)
 	switch strings.TrimSuffix(s, ".git") {
-	case v2Origin, "github.com/" + v2Repo, v2Repo:
+	case role.origin(), "github.com/" + role.repo, role.repo:
 		return m, ok
 	default:
 		return nil, false
@@ -881,16 +922,18 @@ func manifestV2(raw []byte) (map[string]any, bool) {
 
 func (p reviewedV2) matchesManifest(before, after []byte) bool {
 	v := p.Expected
-	if !bytes.Equal(before, p.BaseManifest) || !bytes.Equal(after, p.ApprovedManifest) ||
+	role, registered := v.registeredRole()
+	if !registered || !bytes.Equal(before, p.BaseManifest) || !bytes.Equal(after, p.ApprovedManifest) ||
 		len(v.Selected) != 6 || digest(after) != v.ManifestDigest {
 		return false
 	}
-	old, ok := manifestV2(before)
+	old, ok := manifestV2ForRole(before, role)
 	if !ok || old["version"] != v.OldVersion {
 		return false
 	}
-	m, ok := manifestV2(after)
-	if !ok || m["version"] != v.NewVersion || m["source"] != old["source"] {
+	m, ok := manifestV2ForRole(after, role)
+	if !ok || m["version"] != v.NewVersion || m["source"] != old["source"] ||
+		!catalogProfileMatches(role.profile, role.plugin, before, after) {
 		return false
 	}
 	pretty, err := json.MarshalIndent(m, "", "  ")
@@ -902,7 +945,7 @@ func (p reviewedV2) matchesManifest(before, after []byte) bool {
 		d, ok := row.(map[string]any)
 		a := v.Selected[i]
 		if !ok || len(d) != 4 || d["os"] != a.OS || d["arch"] != a.Arch ||
-			d["url"] != v2Origin+"/releases/download/"+v.Tag+"/"+a.Name ||
+			d["url"] != role.origin()+"/releases/download/"+v.Tag+"/"+a.Name ||
 			d["sha256"] != strings.TrimPrefix(a.ArchiveDigest, "sha256:") {
 			return false
 		}
