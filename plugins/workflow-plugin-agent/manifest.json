@@ -22,38 +22,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "1d2cddbe36f02aab82396e08a8ca63c52de5fb32eaaa8f876849a8745ed587c4",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_darwin_amd64.tar.gz"
+      "sha256": "da4961fca1a84e3efb76a5e14387b36859e2d547bbfcad059576a35c968ffb6d",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_darwin_amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "1f3343c85bd64a930c0790e51110778c46da789858f60727ac32b4bd3d832b54",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_darwin_arm64.tar.gz"
+      "sha256": "1817fdf3b593a3a6628468d4b13fef8f26305afc416117d51608d5bebc5f9204",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_darwin_arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "47464da423f44e23604a7723b5172f91bef8549d939835b07291e02f0ab831fb",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_linux_amd64.tar.gz"
+      "sha256": "75bb51bd0cb0968ba482355035bf8ad2c601ecc07ff36e1af26669bf6a18bb7c",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_linux_amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "74ad859d53810779d0747bf2a57e14ebb9cb0cc0840e0de41291a56e680e8e61",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_linux_arm64.tar.gz"
+      "sha256": "7264ef1c6e3a61805f8d7cfbe1194dfd1fd40c27b25368c174c8d24f7a90f1ef",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_linux_arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "96c31cc7819921938ef89f5dc85e09d6e571d55c665e6fdbd4092eb3a09d0be9",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_windows_amd64.tar.gz"
+      "sha256": "220c2838b6a77397f1a888a9377ca9909a424910a412891677b90dd971931b36",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_windows_amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "3a6ad3df1703d98097c7075f3006f4e3f7258595e27b662dad2ddac968f97d20",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.12.11/workflow-plugin-agent_0.12.11_windows_arm64.tar.gz"
+      "sha256": "125c01126e04923c34d7cfce7464a22865b1c217acd320dbaad157ede03dc017",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-agent/releases/download/v0.13.0/workflow-plugin-agent_0.13.0_windows_arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-agent",
@@ -82,5 +82,5 @@
   "source": "github.com/GoCodeAlone/workflow-plugin-agent",
   "tier": "core",
   "type": "external",
-  "version": "0.12.11"
+  "version": "0.13.0"
 }
