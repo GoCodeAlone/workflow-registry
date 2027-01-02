@@ -44,26 +44,26 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "2984bb4cf270bb4d02fbddf31306a5845059a679a65ab3508631bfe6ea3a88fa",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.5.0/workflow-plugin-payments-darwin-amd64.tar.gz"
+      "sha256": "27bc9b0471e4c99305157c8de01b96917b01bd33ccce974f85541f5e2c02abe1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.6.0/workflow-plugin-payments-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "06eac5bebcb8dbd3a1cf05789e0758bf5a17c031e2f753d43299425a410c8e0a",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.5.0/workflow-plugin-payments-darwin-arm64.tar.gz"
+      "sha256": "6dbf2ca3d50584ca2127392c3e7840ab271cc55034b2fb82508c56f0f1ed6696",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.6.0/workflow-plugin-payments-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "8ec721fe4438d3437493629cbba7638a4056c67e4b9cf269b934180dd9f36fe2",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.5.0/workflow-plugin-payments-linux-amd64.tar.gz"
+      "sha256": "fa2109b05bd25cd69868700e0ca6d2fc148ce250331123d28c593f104676d71b",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.6.0/workflow-plugin-payments-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "c23712aa2c0bfd581981ddbb9678a7309a744aa19a2c8e6878bd48a400849c94",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.5.0/workflow-plugin-payments-linux-arm64.tar.gz"
+      "sha256": "f741e6cace3c34cc3363412726b05f58f1845c4bbebbf3b9b0187c407cf615c4",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-payments/releases/download/v0.6.0/workflow-plugin-payments-linux-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-payments",
@@ -76,7 +76,7 @@
     "marketplace"
   ],
   "license": "Apache-2.0",
-  "minEngineVersion": "0.53.0",
+  "minEngineVersion": "0.57.2",
   "name": "workflow-plugin-payments",
   "private": false,
   "repository": "https://github.com/GoCodeAlone/workflow-plugin-payments",
@@ -145,5 +145,5 @@
   "status": "verified",
   "tier": "core",
   "type": "external",
-  "version": "0.5.0"
+  "version": "0.6.0"
 }
