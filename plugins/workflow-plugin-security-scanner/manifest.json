@@ -18,38 +18,38 @@
     {
       "arch": "amd64",
       "os": "darwin",
-      "sha256": "2536b6cd5fa0845f0ef9cb270b5e849107299fefe489ecb599e1444d6e85373f",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-darwin-amd64.tar.gz"
+      "sha256": "6a9105a34f3a57329ca69803c53d48d596b059373da150ea06c84d6c285b494b",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-darwin-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "darwin",
-      "sha256": "a890aae170161f0577113f86e3a46cc75e1082e5aca362abfb6dbe80d12a84e8",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-darwin-arm64.tar.gz"
+      "sha256": "84e6356bddce2eb6e203c888bf2aa76bf57bae85a2ad587f7dad366306ab8805",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-darwin-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "linux",
-      "sha256": "0d980ddc0e134e20fe9149ca7cb3675d734987a9b247be9384338028dbc5ae48",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-linux-amd64.tar.gz"
+      "sha256": "b79417e6635acd94924e039df38397b8846279fda3747a64e6158f14425780f1",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-linux-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "linux",
-      "sha256": "41a68675a55c0b2219b7e43223ee31c633769f1a9127b59e05dca6c655291c52",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-linux-arm64.tar.gz"
+      "sha256": "0fb797392056bac99cbe8d37e45aa67ccc22f2f2cf485d34819acd9d501f3acb",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-linux-arm64.tar.gz"
     },
     {
       "arch": "amd64",
       "os": "windows",
-      "sha256": "14f581ec3bc96ced422a5d6707385f888b5c1f64d41eb734d8904d56bc43166c",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-windows-amd64.tar.gz"
+      "sha256": "69b4ae0e7d608364541bff81666d7555e840414e711c09c108315c8d7fcca0c3",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-windows-amd64.tar.gz"
     },
     {
       "arch": "arm64",
       "os": "windows",
-      "sha256": "dd4c3cc46b55d8fa53a4cda65d6fd70c12a49648842d507da4b19d985cdcf152",
-      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v1.0.5/workflow-plugin-security-scanner-windows-arm64.tar.gz"
+      "sha256": "6e7d9fda4aa60d0384072766c2bb10693683dca34838908f4fd8a3c6f50fd2a4",
+      "url": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner/releases/download/v2.0.0/workflow-plugin-security-scanner-windows-arm64.tar.gz"
     }
   ],
   "homepage": "https://github.com/GoCodeAlone/workflow-plugin-security-scanner",
@@ -62,5 +62,5 @@
   "status": "experimental",
   "tier": "community",
   "type": "external",
-  "version": "1.0.5"
+  "version": "2.0.0"
 }
